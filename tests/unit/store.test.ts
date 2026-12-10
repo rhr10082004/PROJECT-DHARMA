@@ -37,4 +37,16 @@ describe("game progression", () => {
     useGameStore.getState().chooseEnding("Seeker");
     expect(useGameStore.getState().ending).toBe("Seeker");
   });
+
+  it("toggles target lock and graphics settings", () => {
+    useGameStore.getState().toggleTargetLock();
+    useGameStore.getState().setGraphicsPreset("Low");
+    expect(useGameStore.getState().targetLocked).toBe(true);
+    expect(useGameStore.getState().graphicsPreset).toBe("Low");
+  });
+
+  it("persists player position", () => {
+    useGameStore.getState().setPosition([12, 1, -8]);
+    expect(useGameStore.getState().position).toEqual([12, 1, -8]);
+  });
 });

@@ -17,6 +17,7 @@
 - Healing, death checkpoints and three ending paths
 - Chapter-specific procedural region palettes
 - Optional passwordless Supabase account sync
+- Versioned player-position persistence and in-world restoration
 - Full unit, lint, build and browser smoke verification
 
 ## External prerequisites

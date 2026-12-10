@@ -28,10 +28,16 @@ interface GameState {
   bossPhase: 1 | 2 | 3;
   healingDraughts: number;
   ending: "Guardian" | "Seeker" | "Unresolved";
+  targetLocked: boolean;
+  graphicsPreset: "Low" | "Medium" | "High" | "Ultra";
+  masterVolume: number;
+  musicVolume: number;
+  sfxVolume: number;
   setHealth: (value: number) => void;
   setStamina: (value: number) => void;
   setEnemyHealth: (value: number) => void;
   setBossHealth: (value: number) => void;
+  setPosition: (value: [number, number, number]) => void;
   addXp: (value: number) => void;
   setCameraMode: (value: CameraMode) => void;
   toggleMenu: () => void;
@@ -48,6 +54,9 @@ interface GameState {
   setBossPhase: (phase: 1 | 2 | 3) => void;
   useHealingDraught: () => void;
   chooseEnding: (ending: "Guardian" | "Seeker" | "Unresolved") => void;
+  toggleTargetLock: () => void;
+  setGraphicsPreset: (preset: "Low" | "Medium" | "High" | "Ultra") => void;
+  setAudioVolume: (type: "master" | "music" | "sfx", value: number) => void;
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -74,10 +83,16 @@ export const useGameStore = create<GameState>((set, get) => ({
   bossPhase: 1,
   healingDraughts: 3,
   ending: "Unresolved",
+  targetLocked: false,
+  graphicsPreset: "High",
+  masterVolume: 80,
+  musicVolume: 55,
+  sfxVolume: 75,
   setHealth: (health) => set({ health: Math.max(0, Math.min(100, health)) }),
   setStamina: (stamina) => set({ stamina: Math.max(0, Math.min(100, stamina)) }),
   setEnemyHealth: (enemyHealth) => set({ enemyHealth: Math.max(0, enemyHealth) }),
   setBossHealth: (bossHealth) => set({ bossHealth: Math.max(0, bossHealth) }),
+  setPosition: (position) => set({ position }),
   addXp: (value) => set((state) => {
     const xp = state.xp + value;
     return { xp, level: 1 + Math.floor(xp / 200) };
@@ -128,6 +143,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
   }),
   chooseEnding: (ending) => set({ ending, toast: `Ending path: ${ending}` }),
+  toggleTargetLock: () => set((state) => ({
+    targetLocked: !state.targetLocked,
+    toast: state.targetLocked ? "Target lock released" : "Enemy target locked",
+  })),
+  setGraphicsPreset: (graphicsPreset) => set({ graphicsPreset, toast: `${graphicsPreset} graphics preset` }),
+  setAudioVolume: (type, value) => set(() => {
+    if (type === "master") return { masterVolume: value };
+    if (type === "music") return { musicVolume: value };
+    return { sfxVolume: value };
+  }),
   save: () => {
     const state = get();
     const payload = {
@@ -151,6 +176,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       bossPhase: state.bossPhase,
       healingDraughts: state.healingDraughts,
       ending: state.ending,
+      targetLocked: state.targetLocked,
+      graphicsPreset: state.graphicsPreset,
+      masterVolume: state.masterVolume,
+      musicVolume: state.musicVolume,
+      sfxVolume: state.sfxVolume,
     };
     localStorage.setItem("project-dharma-save", JSON.stringify(payload));
     set({ toast: "Journey saved" });
@@ -195,5 +225,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     bossPhase: 1,
     healingDraughts: 3,
     ending: "Unresolved",
+    targetLocked: false,
+    graphicsPreset: "High",
+    masterVolume: 80,
+    musicVolume: 55,
+    sfxVolume: 75,
   }),
 }));

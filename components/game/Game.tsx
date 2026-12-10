@@ -2,6 +2,7 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Float, Stars } from "@react-three/drei";
+import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { chapters, encyclopedia } from "@/content/chapters";
@@ -10,7 +11,8 @@ import { useGameStore } from "@/game/store";
 import { getCloudClient, syncProgress } from "@/lib/cloud-save";
 
 const playerPosition = new THREE.Vector3(0, 0, 8);
-const playerCombat={blocking:false,dodgeUntil:0,verticalVelocity:0};
+const enemyPosition = new THREE.Vector3(0, 0, -5);
+const playerCombat={blocking:false,dodgeUntil:0,parryUntil:0,verticalVelocity:0};
 let comboWindowUntil=0;
 let comboStep=0;
 
@@ -18,14 +20,29 @@ function Player() {
   const ref=useRef<THREE.Group>(null);
   const keys=useRef<Record<string,boolean>>({});
   const yaw=useRef(0);
+  const positionSaveUntil=useRef(0);
   const { camera }=useThree();
   const store=useGameStore();
+  useEffect(()=>{
+    if(!ref.current)return;
+    ref.current.position.set(...store.position);
+    playerPosition.set(...store.position);
+  },[store.position]);
   useEffect(()=>{
     const down=(e:KeyboardEvent)=>{
       keys.current[e.code]=true;
       if(e.code==="KeyC"){store.setCameraMode(store.cameraMode==="third"?"first":"third")}
       if(e.code==="Escape")store.toggleMenu();
       if(e.code==="KeyF")playerCombat.blocking=true;
+      if(e.code==="KeyF")playerCombat.parryUntil=performance.now()+240;
+      if(e.code==="KeyL")store.toggleTargetLock();
+      if(e.code==="KeyE"){
+        if(playerPosition.distanceTo(new THREE.Vector3(6,0,-8))<4){
+          store.makeDecision("Spoke with Sage Varada");
+          store.discover("Varada's Forest Warning");
+          store.setToast("Sage Varada: “The amber road remembers every choice.”");
+        }
+      }
       if(e.code==="KeyQ"&&store.stamina>=20){store.setStamina(store.stamina-20);playerCombat.dodgeUntil=performance.now()+600}
       if(e.code==="Space"&&playerCombat.verticalVelocity===0&&store.stamina>=12){store.setStamina(store.stamina-12);playerCombat.verticalVelocity=6}
       if(e.code==="KeyR")store.useHealingDraught();
@@ -37,8 +54,10 @@ function Player() {
       if(e.button===0)window.dispatchEvent(new CustomEvent("game:attack",{detail:{heavy:false}}));
       if(e.button===2)window.dispatchEvent(new CustomEvent("game:attack",{detail:{heavy:true}}));
     };
+    const context=(e:MouseEvent)=>e.preventDefault();
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",move);window.addEventListener("mousedown",attack);
-    return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",move);window.removeEventListener("mousedown",attack)};
+    window.addEventListener("contextmenu",context);
+    return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",move);window.removeEventListener("mousedown",attack);window.removeEventListener("contextmenu",context)};
   },[store]);
   useFrame((_,delta)=>{
     if(!ref.current||store.menuOpen)return;
@@ -56,11 +75,23 @@ function Player() {
     if(ref.current.position.y===0&&playerCombat.verticalVelocity<0)playerCombat.verticalVelocity=0;
     ref.current.rotation.y=yaw.current;
     playerPosition.copy(ref.current.position);
+    const now=performance.now();
+    if(now>=positionSaveUntil.current){
+      positionSaveUntil.current=now+500;
+      const p=ref.current.position;
+      store.setPosition([p.x,p.y,p.z]);
+    }
     if(running)store.setStamina(store.stamina-24*delta);else store.setStamina(store.stamina+12*delta);
     const position=ref.current.position;
     if(store.cameraMode==="third"){
-      camera.position.lerp(new THREE.Vector3(position.x+7*Math.sin(yaw.current),position.y+5,position.z+7*Math.cos(yaw.current)),.08);
-      camera.lookAt(position.x,position.y+1.4,position.z);
+      if(store.targetLocked){
+        const offset=new THREE.Vector3().subVectors(position,enemyPosition).normalize().multiplyScalar(7);
+        camera.position.lerp(new THREE.Vector3(position.x+offset.x,position.y+5,position.z+offset.z),.12);
+        camera.lookAt(enemyPosition.x,enemyPosition.y+1.4,enemyPosition.z);
+      }else{
+        camera.position.lerp(new THREE.Vector3(position.x+7*Math.sin(yaw.current),position.y+5,position.z+7*Math.cos(yaw.current)),.08);
+        camera.lookAt(position.x,position.y+1.4,position.z);
+      }
     }else{
       camera.position.lerp(new THREE.Vector3(position.x,position.y+2,position.z),.25);
       camera.lookAt(position.x-Math.sin(yaw.current)*10,position.y+1.5,position.z-Math.cos(yaw.current)*10);
@@ -108,6 +139,7 @@ function Enemy(){
   },[store]);
   useFrame((state,delta)=>{
     if(!ref.current)return;
+    enemyPosition.copy(ref.current.position);
     const t=state.clock.elapsedTime;
     cooldown.current=Math.max(0,cooldown.current-delta);
     const distance=ref.current.position.distanceTo(playerPosition);
@@ -122,10 +154,17 @@ function Enemy(){
         cooldown.current=store.bossPhase===3?1.05:store.bossPhase===2?1.4:1.8;
         const perfectDodge=playerCombat.dodgeUntil>performance.now();
         if(!perfectDodge){
-          const damage=(playerCombat.blocking?3:9)*(store.bossPhase===3?1.35:store.bossPhase===2?1.15:1);
-          store.setHealth(store.health-damage);
-          if(playerCombat.blocking)store.setToast("Perfect guard — stamina held");
-          else store.setToast(store.health<=9?"Near death — restore at checkpoint":"Enemy strike");
+          const parryWindow=playerCombat.blocking&&playerCombat.parryUntil>performance.now();
+          if(parryWindow){
+            store.setEnemyHealth(store.enemyHealth-(18+store.level*2));
+            ai.current="stagger";
+            store.setToast("Parry — enemy staggered");
+          }else{
+            const damage=(playerCombat.blocking?3:9)*(store.bossPhase===3?1.35:store.bossPhase===2?1.15:1);
+            store.setHealth(store.health-damage);
+            if(playerCombat.blocking)store.setToast("Guard — stamina held");
+            else store.setToast(store.health<=9?"Near death — restore at checkpoint":"Enemy strike");
+          }
         }else{
           store.setToast("Perfect dodge");
         }
@@ -160,7 +199,10 @@ function World(){
     <fog attach="fog" args={[fogColor,18,55]}/>
     <hemisphereLight intensity={1.1} color="#ffdda0" groundColor="#172825"/>
     <directionalLight castShadow position={[12,18,8]} intensity={2.2} color="#ffd28a" shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
-    <mesh receiveShadow rotation={[-Math.PI/2,0,0]}><circleGeometry args={[38,64]}/><meshStandardMaterial color="#1c3a30" roughness={.95}/></mesh>
+    <RigidBody type="fixed" colliders={false}>
+      <CuboidCollider args={[38,.1,38]} position={[0,-.1,0]}/>
+      <mesh receiveShadow rotation={[-Math.PI/2,0,0]}><circleGeometry args={[38,64]}/><meshStandardMaterial color="#1c3a30" roughness={.95}/></mesh>
+    </RigidBody>
     {Array.from({length:18}).map((_,i)=>{
       const a=i*2.399;const r=7+(i%6)*3.4;
       return <group key={i} position={[Math.cos(a)*r,0,Math.sin(a)*r]}>
@@ -173,6 +215,7 @@ function World(){
       <mesh castShadow position={[0,1.1,0]}><capsuleGeometry args={[.42,1.6,6,10]}/><meshStandardMaterial color="#d0a15f" roughness={.8}/></mesh>
       <mesh castShadow position={[0,2.25,0]}><sphereGeometry args={[.36,12,8]}/><meshStandardMaterial color="#b87948"/></mesh>
       <pointLight position={[0,2.8,0]} intensity={1.2} distance={5} color="#ffc66d"/>
+      <mesh position={[0,3.35,0]}><sphereGeometry args={[.09,8,6]}/><meshBasicMaterial color="#ffd98a"/></mesh>
     </group>
     <Float speed={1.5} floatIntensity={.8}><mesh position={[-7,3,-12]}><torusKnotGeometry args={[1.2,.16,80,12]}/><meshStandardMaterial color="#e7b35e" emissive="#7c461c" emissiveIntensity={.5}/></mesh></Float>
     <Stars radius={40} depth={20} count={800} factor={2} fade/>
@@ -223,7 +266,7 @@ export default function Game(){
     catch (error) { setAccountMessage(error instanceof Error ? error.message : "Sync failed. Please try again."); }
   };
   return <main className="game-shell">
-    <div className="game-canvas"><Canvas shadows dpr={[1,1.5]} camera={{position:[6,5,10],fov:55}}><World/><Player/><Enemy/><Environment preset="forest"/></Canvas></div>
+    <div className="game-canvas"><Canvas shadows dpr={[1,1.5]} camera={{position:[6,5,10],fov:55}}><Physics gravity={[0,-18,0]}><World/><Player/><Enemy/><Environment preset="forest"/></Physics></Canvas></div>
     <div className="hud">
       <div className="status-bars">
         <div className="bar-label"><strong>Arjun</strong><span>LV {store.level}</span></div>
@@ -233,8 +276,9 @@ export default function Game(){
       <button className="menu-toggle" onClick={store.toggleMenu}>Journey</button>
       <div className="quest-card"><small>Chapter {store.chapter} • Main objective</small><h3>{chapter.name}</h3><p>{chapter.objective}</p></div>
       {store.cameraMode==="first"&&<div className="crosshair"/>}
-      <div className="boss-bar"><strong>{chapter.enemy}</strong><div className="bar"><div className="bar-fill health" style={{width:`${store.enemyHealth}%`}}/></div></div>
-      <div className="controls"><span>WASD Move</span><span>SHIFT Sprint</span><span>Q Dodge</span><span>F Guard</span><span>R Heal ({store.healingDraughts})</span><span>Click Attack</span><span>Right Heavy</span><span>C Camera</span><span>ESC Menu</span></div>
+      <div className="boss-bar"><strong>{chapter.enemy} • Phase {store.bossPhase}</strong><div className="bar"><div className="bar-fill health" style={{width:`${store.enemyHealth}%`}}/></div></div>
+      {store.targetLocked&&<div className="lock-label">TARGET LOCKED</div>}
+      <div className="controls"><span>WASD Move</span><span>SHIFT Sprint</span><span>Q Dodge</span><span>F Guard/Parry</span><span>R Heal ({store.healingDraughts})</span><span>L Target</span><span>E Speak</span><span>Click Light</span><span>Right Heavy</span><span>C Camera</span><span>ESC Menu</span></div>
       {store.toast&&<div className="toast">{store.toast}</div>}
     </div>
     {store.menuOpen&&<div className="overlay-menu"><div className="menu-panel">
@@ -245,6 +289,11 @@ export default function Game(){
         <button onClick={()=>setAccountOpen(true)}>Account & Cloud Save<small>Sign in and sync progress</small></button>
         <button onClick={()=>setChallengeOpen(true)}>Learning Challenge<small>Earn 75 XP • {chapter.region}</small></button>
         <button onClick={()=>store.setCameraMode(store.cameraMode==="third"?"first":"third")}>Switch Camera<small>Currently {store.cameraMode}-person</small></button>
+        <button onClick={store.toggleTargetLock}>Target Lock<small>{store.targetLocked?"Locked":"Released"} • press L</small></button>
+        {(["Low","Medium","High","Ultra"] as const).map(preset=><button key={preset} onClick={()=>store.setGraphicsPreset(preset)}>Graphics: {preset}<small>{store.graphicsPreset===preset?"Active":"Apply preset"}</small></button>)}
+        <button onClick={()=>store.setAudioVolume("master",store.masterVolume>=100?60:100)}>Master Audio<small>{store.masterVolume}%</small></button>
+        <button onClick={()=>store.setAudioVolume("music",store.musicVolume>=100?55:100)}>Music<small>{store.musicVolume}%</small></button>
+        <button onClick={()=>store.setAudioVolume("sfx",store.sfxVolume>=100?75:100)}>Sound Effects<small>{store.sfxVolume}%</small></button>
         <button onClick={()=>store.makeDecision("Protected the shrine")}>Protect the Shrine<small>Narrative choice</small></button>
         <button onClick={()=>store.makeDecision("Sought the hidden witness")}>Seek Hidden Truth<small>Narrative choice</small></button>
         <button onClick={()=>store.setWeapon(store.weapon==="Sunsteel"?"Ash Bow":"Sunsteel")}>Switch Weapon<small>Equipped: {store.weapon}</small></button>
