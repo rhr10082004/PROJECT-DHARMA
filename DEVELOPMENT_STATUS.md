@@ -13,10 +13,15 @@
 - Player dashboard, auth guest route and API health
 - Versioned local-save structure and Supabase SQL migration
 - Playwright browser smoke test
+- Quest completion and boss phase state
+- Healing, death checkpoints and three ending paths
+- Chapter-specific procedural region palettes
+- Optional passwordless Supabase account sync
+- Full unit, lint, build and browser smoke verification
 
-## Remaining
-- Supabase cloud-save UI activation and live provider credentials
-- Original external character/world assets
-- Complete authored mission dialogue and cinematic sequences
-- Production boss phase choreography
-- Hardware-measured performance
+## External prerequisites
+- Supabase live URL and public anonymous key
+- Vercel account or token
+- Original external character/world/audio assets
+
+No FPS result or production deployment is claimed without live hardware and hosting verification.

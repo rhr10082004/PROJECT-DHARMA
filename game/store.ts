@@ -23,6 +23,11 @@ interface GameState {
   relationships: Record<string, number>;
   position: [number, number, number];
   weapon: "Sunsteel" | "Ash Bow";
+  currentQuest: string;
+  completedQuests: string[];
+  bossPhase: 1 | 2 | 3;
+  healingDraughts: number;
+  ending: "Guardian" | "Seeker" | "Unresolved";
   setHealth: (value: number) => void;
   setStamina: (value: number) => void;
   setEnemyHealth: (value: number) => void;
@@ -39,6 +44,10 @@ interface GameState {
   save: () => void;
   load: () => void;
   reset: () => void;
+  completeQuest: (questId: string) => void;
+  setBossPhase: (phase: 1 | 2 | 3) => void;
+  useHealingDraught: () => void;
+  chooseEnding: (ending: "Guardian" | "Seeker" | "Unresolved") => void;
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -60,6 +69,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   relationships: { Varada: 0, Soma: 0 },
   position: [0, 0, 8],
   weapon: "Sunsteel",
+  currentQuest: "awakening-1",
+  completedQuests: [],
+  bossPhase: 1,
+  healingDraughts: 3,
+  ending: "Unresolved",
   setHealth: (health) => set({ health: Math.max(0, Math.min(100, health)) }),
   setStamina: (stamina) => set({ stamina: Math.max(0, Math.min(100, stamina)) }),
   setEnemyHealth: (enemyHealth) => set({ enemyHealth: Math.max(0, enemyHealth) }),
@@ -96,6 +110,24 @@ export const useGameStore = create<GameState>((set, get) => ({
     toast: `Lore discovered: ${value}`,
   })),
   setWeapon: (weapon) => set({ weapon, toast: `Equipped ${weapon}` }),
+  completeQuest: (questId) => set((state) => {
+    if (state.completedQuests.includes(questId)) return state;
+    return {
+      completedQuests: [...state.completedQuests, questId],
+      currentQuest: questId,
+      toast: "Quest objective complete",
+    };
+  }),
+  setBossPhase: (bossPhase) => set({ bossPhase, toast: `Boss phase ${bossPhase}` }),
+  useHealingDraught: () => set((state) => {
+    if (state.healingDraughts <= 0) return { toast: "No healing draughts" };
+    return {
+      healingDraughts: state.healingDraughts - 1,
+      health: Math.min(100, state.health + 45),
+      toast: "Healing restored",
+    };
+  }),
+  chooseEnding: (ending) => set({ ending, toast: `Ending path: ${ending}` }),
   save: () => {
     const state = get();
     const payload = {
@@ -114,6 +146,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       position: state.position,
       weapon: state.weapon,
       bossHealth: state.bossHealth,
+      currentQuest: state.currentQuest,
+      completedQuests: state.completedQuests,
+      bossPhase: state.bossPhase,
+      healingDraughts: state.healingDraughts,
+      ending: state.ending,
     };
     localStorage.setItem("project-dharma-save", JSON.stringify(payload));
     set({ toast: "Journey saved" });
@@ -153,5 +190,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     relationships: { Varada: 0, Soma: 0 },
     position: [0, 0, 8],
     weapon: "Sunsteel",
+    currentQuest: "awakening-1",
+    completedQuests: [],
+    bossPhase: 1,
+    healingDraughts: 3,
+    ending: "Unresolved",
   }),
 }));

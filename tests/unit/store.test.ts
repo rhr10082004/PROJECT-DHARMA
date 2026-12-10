@@ -20,4 +20,21 @@ describe("game progression", () => {
     useGameStore.getState().makeDecision("Protected the shrine");
     expect(useGameStore.getState().decisions).toContain("Protected the shrine");
   });
+
+  it("completes and tracks quests", () => {
+    useGameStore.getState().completeQuest("awakening-1");
+    expect(useGameStore.getState().completedQuests).toContain("awakening-1");
+  });
+
+  it("uses healing draughts and recovers health", () => {
+    useGameStore.getState().setHealth(20);
+    useGameStore.getState().useHealingDraught();
+    expect(useGameStore.getState().health).toBe(65);
+    expect(useGameStore.getState().healingDraughts).toBe(2);
+  });
+
+  it("records a final ending choice", () => {
+    useGameStore.getState().chooseEnding("Seeker");
+    expect(useGameStore.getState().ending).toBe("Seeker");
+  });
 });

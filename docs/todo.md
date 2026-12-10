@@ -1,6 +1,5 @@
 # TODO
-- Configure Supabase
-- Deploy through Vercel
-- Author remaining chapters
-- Add third-party asset licensing
+- Configure Supabase environment values
+- Authenticate and deploy through Vercel
+- Replace procedural placeholders with licensed authored assets
 - Measure browser performance on target hardware

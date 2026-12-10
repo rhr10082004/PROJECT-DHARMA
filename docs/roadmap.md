@@ -1,6 +1,5 @@
 # Roadmap
-- Complete all five mission flows
-- Add authored 3D assets and audio
-- Enable Supabase authentication and cloud saves
-- Add enemy archetypes and boss phases
-- Expand Playwright and WebGL diagnostics
+- Add original licensed 3D character and environment assets
+- Expand authored cinematics and voice production
+- Connect live Supabase project and Vercel deployment
+- Measure WebGL performance on target hardware
