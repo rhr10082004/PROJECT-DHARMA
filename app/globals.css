@@ -1,0 +1,52 @@
+@import "tailwindcss";
+:root { --amber:#ffb84d; --ink:#071013; --cream:#f5ead0; }
+* { box-sizing:border-box; }
+html, body { width:100%; min-height:100%; margin:0; background:#071013; color:#f7efd9; }
+body { font-family:var(--font-geist-sans), Arial, sans-serif; overflow-x:hidden; }
+.landing { position:relative; min-height:100vh; display:flex; align-items:center; overflow:hidden; background:radial-gradient(circle at 74% 42%,rgba(242,157,54,.24),transparent 9%),linear-gradient(115deg,rgba(5,12,15,.96) 0%,rgba(8,24,24,.82) 48%,rgba(29,57,48,.58)),repeating-linear-gradient(135deg,#17352f 0 24px,#102822 24px 48px); }
+.landing:before { content:""; position:absolute; inset:0; opacity:.32; background:radial-gradient(ellipse at 18% 82%,#c56b32 0 2%,transparent 3%),linear-gradient(35deg,transparent 48%,rgba(255,193,94,.16) 49%,transparent 50%); }
+.landing-vignette { position:absolute; inset:0; box-shadow:inset 0 0 180px 35px #030808; pointer-events:none; }
+.hero { position:relative; z-index:2; width:min(760px,86vw); margin-left:9vw; }
+.eyebrow { color:#d9b66b; letter-spacing:.34em; text-transform:uppercase; font-size:12px; margin:0 0 18px; }
+.hero h1 { margin:0; font-family:Georgia,serif; font-size:clamp(58px,8vw,112px); line-height:.88; letter-spacing:-.055em; text-shadow:0 8px 50px #000; }
+.hero h1 span { color:var(--amber); }
+.subtitle { margin:18px 0 28px 7px; letter-spacing:.48em; color:#dfd2ac; font-size:clamp(14px,2vw,22px); }
+.tagline { max-width:520px; color:#cbd2c7; font-family:Georgia,serif; font-size:20px; line-height:1.6; }
+.hero-actions { display:flex; gap:14px; margin-top:36px; }
+.primary-action,.secondary-action { text-decoration:none; text-transform:uppercase; letter-spacing:.16em; font-size:12px; padding:16px 22px; border:1px solid rgba(255,255,255,.28); }
+.primary-action { color:#13201c; background:linear-gradient(135deg,#ffd28a,#d68d3a); border:0; font-weight:800; }
+.secondary-action { color:#eee4c6; background:rgba(4,13,14,.55); backdrop-filter:blur(8px); }
+.chapter-strip { position:absolute; z-index:3; bottom:0; left:0; right:0; display:grid; grid-template-columns:repeat(5,1fr); border-top:1px solid rgba(238,198,130,.18); background:rgba(4,12,12,.72); }
+.chapter-strip div { display:flex; align-items:center; justify-content:center; gap:10px; height:64px; border-right:1px solid rgba(238,198,130,.1); color:#aebdb2; font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+.chapter-strip b { color:#d39a50; font-family:Georgia,serif; font-size:18px; }
+.game-shell { position:fixed; inset:0; background:#061011; overflow:hidden; }
+.game-canvas { position:absolute; inset:0; }
+.hud { position:absolute; inset:0; pointer-events:none; z-index:5; }
+.status-bars { position:absolute; top:28px; left:28px; width:min(300px,40vw); }
+.bar-label { display:flex; justify-content:space-between; align-items:end; margin-bottom:7px; text-shadow:0 2px 8px #000; }
+.bar-label strong { font-family:Georgia,serif; font-size:18px; }
+.bar { height:8px; background:rgba(0,0,0,.65); border:1px solid rgba(255,255,255,.13); margin:5px 0; }
+.bar-fill { height:100%; transition:width .18s; }
+.health { background:linear-gradient(90deg,#a9312d,#e76349); }
+.stamina { background:linear-gradient(90deg,#3d7770,#72ba9d); }
+.quest-card { position:absolute; top:28px; right:28px; width:280px; background:linear-gradient(135deg,rgba(5,18,19,.9),rgba(19,43,39,.72)); border-left:2px solid #d9a35d; padding:14px 16px; }
+.quest-card small { color:#c99a58; letter-spacing:.18em; text-transform:uppercase; }
+.quest-card h3 { margin:7px 0 4px; font-family:Georgia,serif; }
+.quest-card p { margin:0; color:#bcc9c1; font-size:13px; }
+.crosshair { position:absolute; left:50%; top:50%; width:8px; height:8px; border:1px solid rgba(255,255,255,.8); transform:translate(-50%,-50%) rotate(45deg); }
+.controls { position:absolute; bottom:24px; left:28px; display:flex; flex-wrap:wrap; gap:7px; }
+.controls span { background:rgba(3,10,11,.78); border:1px solid rgba(235,211,163,.18); color:#ddd5b9; font-size:11px; padding:7px 9px; }
+.boss-bar { position:absolute; bottom:46px; left:50%; transform:translateX(-50%); width:min(520px,55vw); text-align:center; }
+.boss-bar strong { display:block; margin-bottom:7px; font-family:Georgia,serif; letter-spacing:.12em; text-transform:uppercase; }
+.boss-bar .bar { height:10px; }
+.menu-toggle { pointer-events:auto; position:absolute; top:28px; left:50%; transform:translateX(-50%); border:1px solid rgba(255,255,255,.2); background:rgba(3,10,11,.72); color:#eee0bd; padding:8px 12px; text-transform:uppercase; letter-spacing:.12em; font-size:10px; }
+.overlay-menu { position:absolute; z-index:10; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(3,8,9,.82); backdrop-filter:blur(12px); }
+.menu-panel { width:min(760px,90vw); max-height:85vh; overflow:auto; background:linear-gradient(135deg,#112421,#091514); border:1px solid rgba(228,188,119,.22); padding:28px; }
+.menu-panel h2 { margin:0 0 18px; font-family:Georgia,serif; font-size:32px; }
+.menu-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.menu-grid button { pointer-events:auto; border:1px solid rgba(255,255,255,.12); background:#0b1a18; color:#efe6cc; padding:14px; text-align:left; cursor:pointer; }
+.menu-grid button:hover { border-color:#d3a766; }
+.menu-grid button small { display:block; color:#91aaa0; margin-top:5px; }
+.close-menu { pointer-events:auto; margin-top:18px; border:0; background:#d09a55; color:#10201d; padding:12px 18px; text-transform:uppercase; letter-spacing:.12em; font-weight:bold; }
+.toast { position:absolute; z-index:8; left:50%; bottom:125px; transform:translateX(-50%); padding:10px 16px; background:rgba(5,13,13,.9); border:1px solid #ba9257; color:#f1dda9; }
+@media(max-width:700px){ .chapter-strip{grid-template-columns:repeat(3,1fr)} .chapter-strip div:nth-child(n+4){display:none}.hero{margin-left:7vw}.tagline{font-size:16px}.hero-actions{flex-direction:column;width:max-content}.quest-card{top:18px;right:18px;width:220px}.status-bars{top:18px;left:18px}.menu-grid{grid-template-columns:1fr}.controls{display:none}.boss-bar{bottom:20px}}

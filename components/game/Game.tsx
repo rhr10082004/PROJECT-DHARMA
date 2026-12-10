@@ -1,0 +1,144 @@
+"use client";
+
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, Float, Stars } from "@react-three/drei";
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import { chapters, encyclopedia } from "@/content/chapters";
+import { useGameStore } from "@/game/store";
+
+function Player() {
+  const ref=useRef<THREE.Group>(null);
+  const keys=useRef<Record<string,boolean>>({});
+  const yaw=useRef(0);
+  const { camera }=useThree();
+  const store=useGameStore();
+  useEffect(()=>{
+    const down=(e:KeyboardEvent)=>{keys.current[e.code]=true;if(e.code==="KeyC"){store.setCameraMode(store.cameraMode==="third"?"first":"third")}if(e.code==="Escape")store.toggleMenu()};
+    const up=(e:KeyboardEvent)=>{keys.current[e.code]=false};
+    const move=(e:MouseEvent)=>{if(document.pointerLockElement)yaw.current-=e.movementX*.002};
+    const attack=(e:MouseEvent)=>{if(e.button===0&&!store.menuOpen)window.dispatchEvent(new Event("game:attack"))};
+    window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",move);window.addEventListener("mousedown",attack);
+    return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",move);window.removeEventListener("mousedown",attack)};
+  },[store]);
+  useFrame((_,delta)=>{
+    if(!ref.current||store.menuOpen)return;
+    const forward=(keys.current.KeyW?1:0)-(keys.current.KeyS?1:0);
+    const side=(keys.current.KeyD?1:0)-(keys.current.KeyA?1:0);
+    const running=keys.current.ShiftLeft&&forward>0&&store.stamina>0;
+    const speed=(running?8:4)*delta;
+    const dx=(-Math.sin(yaw.current)*forward+Math.cos(yaw.current)*side)*speed;
+    const dz=(-Math.cos(yaw.current)*forward-Math.sin(yaw.current)*side)*speed;
+    ref.current.position.x=THREE.MathUtils.clamp(ref.current.position.x+dx,-30,30);
+    ref.current.position.z=THREE.MathUtils.clamp(ref.current.position.z+dz,-30,30);
+    ref.current.rotation.y=yaw.current;
+    if(running)store.setStamina(store.stamina-24*delta);else store.setStamina(store.stamina+12*delta);
+    const position=ref.current.position;
+    if(store.cameraMode==="third"){
+      camera.position.lerp(new THREE.Vector3(position.x+7*Math.sin(yaw.current),position.y+5,position.z+7*Math.cos(yaw.current)),.08);
+      camera.lookAt(position.x,position.y+1.4,position.z);
+    }else{
+      camera.position.lerp(new THREE.Vector3(position.x,position.y+2,position.z),.25);
+      camera.lookAt(position.x-Math.sin(yaw.current)*10,position.y+1.5,position.z-Math.cos(yaw.current)*10);
+    }
+  });
+  return <group ref={ref} position={[0,0,8]}>
+    <mesh castShadow position={[0,1.25,0]}><capsuleGeometry args={[.48,1.25,6,10]}/><meshStandardMaterial color="#bd8052" roughness={.7}/></mesh>
+    <mesh castShadow position={[0,2.45,0]}><sphereGeometry args={[.38,16,12]}/><meshStandardMaterial color="#d6a66f"/></mesh>
+    <mesh castShadow position={[.58,1.45,.02]} rotation={[.2,0,.2]}><boxGeometry args={[.12,.12,1.6]}/><meshStandardMaterial color="#d7d2bd" metalness={.8} roughness={.25}/></mesh>
+  </group>;
+}
+
+function Enemy(){
+  const ref=useRef<THREE.Group>(null);
+  const [phase,setPhase]=useState(0);
+  const store=useGameStore();
+  useEffect(()=>{
+    const attack=()=>{
+      if(!ref.current||store.menuOpen)return;
+      const player=document.querySelector("[data-player]");
+      const enemies=ref.current;
+      const distance=Math.abs(enemies.position.x-storeEnemyPos.x)+Math.abs(enemies.position.z-storeEnemyPos.z);
+      if(distance<4&&store.stamina>=15){
+        store.setStamina(store.stamina-15);
+        const damage=24+store.level*3;
+        store.setEnemyHealth(store.enemyHealth-damage);
+        if(store.enemyHealth-damage<=0){store.defeatEnemy();store.addXp(120);store.nextChapter();enemies.position.set(8+Math.random()*8,0,-5-Math.random()*10)}
+      }
+    };
+    window.addEventListener("game:attack",attack);
+    return()=>window.removeEventListener("game:attack",attack);
+  },[store]);
+  useFrame((state)=>{
+    if(!ref.current)return;
+    const t=state.clock.elapsedTime;
+    ref.current.position.y=Math.sin(t*2)*.08;
+    ref.current.rotation.y=Math.sin(t*.7)*.15;
+    if(store.enemyHealth<=0&&!phase){setPhase(1)}
+  });
+  return <group ref={ref} position={[0,0,-5]} data-player="enemy">
+    <mesh castShadow position={[0,1.15,0]}><boxGeometry args={[1.3,2.2,1]}/><meshStandardMaterial color="#2a2025" roughness={.55}/></mesh>
+    <mesh castShadow position={[0,2.55,0]}><sphereGeometry args={[.5,16,12]}/><meshStandardMaterial color="#a64736" emissive="#4a120d"/></mesh>
+    <mesh castShadow position={[0,1.25,.7]}><boxGeometry args={[2.4,.12,.12]}/><meshStandardMaterial color="#9da2a0" metalness={.9}/></mesh>
+  </group>;
+}
+
+const storeEnemyPos={x:0,z:-5};
+
+function World(){
+  return <>
+    <color attach="background" args={["#071513"]}/>
+    <fog attach="fog" args={["#071513",18,55]}/>
+    <hemisphereLight intensity={1.1} color="#ffdda0" groundColor="#172825"/>
+    <directionalLight castShadow position={[12,18,8]} intensity={2.2} color="#ffd28a" shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
+    <mesh receiveShadow rotation={[-Math.PI/2,0,0]}><circleGeometry args={[38,64]}/><meshStandardMaterial color="#1c3a30" roughness={.95}/></mesh>
+    {Array.from({length:18}).map((_,i)=>{
+      const a=i*2.399;const r=7+(i%6)*3.4;
+      return <group key={i} position={[Math.cos(a)*r,0,Math.sin(a)*r]}>
+        <mesh castShadow position={[0,2.2,0]}><cylinderGeometry args={[.22,.36,4.4,8]}/><meshStandardMaterial color="#4b2f20"/></mesh>
+        <mesh castShadow position={[0,5,0]}><coneGeometry args={[1.8,3.5,8]}/><meshStandardMaterial color={i%3?"#1d4c3d":"#285a43"}/></mesh>
+      </group>
+    })}
+    {Array.from({length:10}).map((_,i)=><mesh key={i} receiveShadow position={[Math.sin(i*3)*20,.08,Math.cos(i*2)*18]}><boxGeometry args={[3,.16,3]}/><meshStandardMaterial color="#6a5a45" roughness={.9}/></mesh>)}
+    <Float speed={1.5} floatIntensity={.8}><mesh position={[-7,3,-12]}><torusKnotGeometry args={[1.2,.16,80,12]}/><meshStandardMaterial color="#e7b35e" emissive="#7c461c" emissiveIntensity={.5}/></mesh></Float>
+    <Stars radius={40} depth={20} count={800} factor={2} fade/>
+  </>;
+}
+
+export default function Game(){
+  const store=useGameStore();const chapter=chapters[store.chapter-1];
+  useEffect(()=>{
+    const el=document.body;const enter=()=>{if(el.requestPointerLock)el.requestPointerLock()};
+    window.addEventListener("click",enter,{once:true});
+    return()=>window.removeEventListener("click",enter);
+  },[]);
+  useEffect(()=>{if(!store.toast)return;const id=setTimeout(()=>store.setToast(""),2400);return()=>clearTimeout(id)},[store.toast,store]);
+  return <main className="game-shell">
+    <div className="game-canvas"><Canvas shadows dpr={[1,1.5]} camera={{position:[6,5,10],fov:55}}><World/><Player/><Enemy/><Environment preset="forest"/></Canvas></div>
+    <div className="hud">
+      <div className="status-bars">
+        <div className="bar-label"><strong>Arjun</strong><span>LV {store.level}</span></div>
+        <div className="bar"><div className="bar-fill health" style={{width:`${store.health}%`}}/></div>
+        <div className="bar"><div className="bar-fill stamina" style={{width:`${store.stamina}%`}}/></div>
+      </div>
+      <button className="menu-toggle" onClick={store.toggleMenu}>Journey</button>
+      <div className="quest-card"><small>Chapter {store.chapter} • Main objective</small><h3>{chapter.name}</h3><p>{chapter.objective}</p></div>
+      {store.cameraMode==="first"&&<div className="crosshair"/>}
+      <div className="boss-bar"><strong>{chapter.enemy}</strong><div className="bar"><div className="bar-fill health" style={{width:`${store.enemyHealth}%`}}/></div></div>
+      <div className="controls"><span>WASD Move</span><span>SHIFT Sprint</span><span>Click Attack</span><span>C Camera</span><span>ESC Menu</span></div>
+      {store.toast&&<div className="toast">{store.toast}</div>}
+    </div>
+    {store.menuOpen&&<div className="overlay-menu"><div className="menu-panel">
+      <h2>The Journey</h2>
+      <div className="menu-grid">
+        <button onClick={store.save}>Save Journey<small>Local checkpoint</small></button>
+        <button onClick={store.load}>Restore Save<small>Continue locally</small></button>
+        <button onClick={()=>store.setCameraMode(store.cameraMode==="third"?"first":"third")}>Switch Camera<small>Currently {store.cameraMode}-person</small></button>
+        <button onClick={()=>store.makeDecision("Protected the shrine")}>Protect the Shrine<small>Narrative choice</small></button>
+        <button onClick={()=>store.makeDecision("Sought the hidden witness")}>Seek Hidden Truth<small>Narrative choice</small></button>
+        {encyclopedia.map(entry=><button key={entry.name}><b>{entry.name}</b><small>{entry.category} • {entry.description}</small></button>)}
+      </div>
+      <button className="close-menu" onClick={store.toggleMenu}>Resume</button>
+    </div></div>}
+  </main>;
+}
