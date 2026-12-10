@@ -1,25 +1,157 @@
 "use client";
+
 import { create } from "zustand";
-export type CameraMode="third"|"first";
+
+export type CameraMode = "third" | "first";
+
 interface GameState {
- health:number; stamina:number; xp:number; level:number; enemyHealth:number; bossHealth:number;
- chapter:number; cameraMode:CameraMode; menuOpen:boolean; defeated:number; toast:string; decisions:string[];
- setHealth:(v:number)=>void; setStamina:(v:number)=>void; setEnemyHealth:(v:number)=>void; setBossHealth:(v:number)=>void;
- addXp:(v:number)=>void; setCameraMode:(v:CameraMode)=>void; toggleMenu:()=>void; setToast:(v:string)=>void;
- nextChapter:()=>void; defeatEnemy:()=>void; makeDecision:(v:string)=>void; save:()=>void; load:()=>void; reset:()=>void;
+  health: number;
+  stamina: number;
+  xp: number;
+  level: number;
+  enemyHealth: number;
+  bossHealth: number;
+  chapter: number;
+  cameraMode: CameraMode;
+  menuOpen: boolean;
+  defeated: number;
+  toast: string;
+  decisions: string[];
+  inventory: string[];
+  skills: string[];
+  knowledge: string[];
+  relationships: Record<string, number>;
+  position: [number, number, number];
+  weapon: "Sunsteel" | "Ash Bow";
+  setHealth: (value: number) => void;
+  setStamina: (value: number) => void;
+  setEnemyHealth: (value: number) => void;
+  setBossHealth: (value: number) => void;
+  addXp: (value: number) => void;
+  setCameraMode: (value: CameraMode) => void;
+  toggleMenu: () => void;
+  setToast: (value: string) => void;
+  nextChapter: () => void;
+  defeatEnemy: () => void;
+  makeDecision: (value: string) => void;
+  discover: (value: string) => void;
+  setWeapon: (value: "Sunsteel" | "Ash Bow") => void;
+  save: () => void;
+  load: () => void;
+  reset: () => void;
 }
-export const useGameStore=create<GameState>((set,get)=>({
- health:100,stamina:100,xp:0,level:1,enemyHealth:100,bossHealth:240,chapter:1,cameraMode:"third",menuOpen:false,defeated:0,toast:"",decisions:[],
- setHealth:(health)=>set({health:Math.max(0,Math.min(100,health))}),
- setStamina:(stamina)=>set({stamina:Math.max(0,Math.min(100,stamina))}),
- setEnemyHealth:(enemyHealth)=>set({enemyHealth:Math.max(0,enemyHealth)}),
- setBossHealth:(bossHealth)=>set({bossHealth:Math.max(0,bossHealth)}),
- addXp:(value)=>set(s=>{const xp=s.xp+value;return{xp,level:1+Math.floor(xp/200)};}),
- setCameraMode:(cameraMode)=>set({cameraMode}),toggleMenu:()=>set(s=>({menuOpen:!s.menuOpen})),setToast:(toast)=>set({toast}),
- nextChapter:()=>set(s=>({chapter:Math.min(5,s.chapter+1),toast:"Chapter progress saved"})),
- defeatEnemy:()=>set(s=>({defeated:s.defeated+1,enemyHealth:100,toast:"Enemy defeated"})),
- makeDecision:(value)=>set(s=>({decisions:[...s.decisions,value],toast:"A consequence takes root"})),
- save:()=>{const s=get();localStorage.setItem("project-dharma-save",JSON.stringify({health:s.health,stamina:s.stamina,xp:s.xp,level:s.level,chapter:s.chapter,defeated:s.defeated,decisions:s.decisions}));set({toast:"Journey saved"})},
- load:()=>{const raw=localStorage.getItem("project-dharma-save");if(!raw)return set({toast:"No local save found"});set({...JSON.parse(raw),toast:"Journey restored"})},
- reset:()=>set({health:100,stamina:100,xp:0,level:1,enemyHealth:100,bossHealth:240,chapter:1,cameraMode:"third",menuOpen:false,defeated:0,toast:"",decisions:[]}),
+
+export const useGameStore = create<GameState>((set, get) => ({
+  health: 100,
+  stamina: 100,
+  xp: 0,
+  level: 1,
+  enemyHealth: 100,
+  bossHealth: 240,
+  chapter: 1,
+  cameraMode: "third",
+  menuOpen: false,
+  defeated: 0,
+  toast: "",
+  decisions: [],
+  inventory: ["Healing Draught", "Moonthread", "Quest Token"],
+  skills: ["Wayfarer's Step"],
+  knowledge: [],
+  relationships: { Varada: 0, Soma: 0 },
+  position: [0, 0, 8],
+  weapon: "Sunsteel",
+  setHealth: (health) => set({ health: Math.max(0, Math.min(100, health)) }),
+  setStamina: (stamina) => set({ stamina: Math.max(0, Math.min(100, stamina)) }),
+  setEnemyHealth: (enemyHealth) => set({ enemyHealth: Math.max(0, enemyHealth) }),
+  setBossHealth: (bossHealth) => set({ bossHealth: Math.max(0, bossHealth) }),
+  addXp: (value) => set((state) => {
+    const xp = state.xp + value;
+    return { xp, level: 1 + Math.floor(xp / 200) };
+  }),
+  setCameraMode: (cameraMode) => set({ cameraMode }),
+  toggleMenu: () => set((state) => ({ menuOpen: !state.menuOpen })),
+  setToast: (toast) => set({ toast }),
+  nextChapter: () => set((state) => ({
+    chapter: Math.min(5, state.chapter + 1),
+    toast: "Chapter progress saved",
+  })),
+  defeatEnemy: () => set((state) => ({
+    defeated: state.defeated + 1,
+    enemyHealth: 100,
+    toast: "Enemy defeated",
+  })),
+  makeDecision: (value) => set((state) => ({
+    decisions: [...state.decisions, value],
+    relationships: {
+      ...state.relationships,
+      Varada: state.relationships.Varada + (value.includes("shrine") ? 1 : -1),
+      Soma: state.relationships.Soma + (value.includes("hidden") ? 1 : 0),
+    },
+    toast: "A consequence takes root",
+  })),
+  discover: (value) => set((state) => ({
+    knowledge: state.knowledge.includes(value)
+      ? state.knowledge
+      : [...state.knowledge, value],
+    toast: `Lore discovered: ${value}`,
+  })),
+  setWeapon: (weapon) => set({ weapon, toast: `Equipped ${weapon}` }),
+  save: () => {
+    const state = get();
+    const payload = {
+      version: 1,
+      health: state.health,
+      stamina: state.stamina,
+      xp: state.xp,
+      level: state.level,
+      chapter: state.chapter,
+      defeated: state.defeated,
+      decisions: state.decisions,
+      inventory: state.inventory,
+      skills: state.skills,
+      knowledge: state.knowledge,
+      relationships: state.relationships,
+      position: state.position,
+      weapon: state.weapon,
+      bossHealth: state.bossHealth,
+    };
+    localStorage.setItem("project-dharma-save", JSON.stringify(payload));
+    set({ toast: "Journey saved" });
+  },
+  load: () => {
+    const raw = localStorage.getItem("project-dharma-save");
+    if (!raw) {
+      set({ toast: "No local save found" });
+      return;
+    }
+    try {
+      const save = JSON.parse(raw) as Partial<GameState> & { version?: number };
+      if (save.version !== 1 || typeof save.health !== "number") {
+        throw new Error("Invalid save");
+      }
+      set({ ...save, toast: "Journey restored", menuOpen: false });
+    } catch {
+      set({ toast: "Save rejected safely" });
+    }
+  },
+  reset: () => set({
+    health: 100,
+    stamina: 100,
+    xp: 0,
+    level: 1,
+    enemyHealth: 100,
+    bossHealth: 240,
+    chapter: 1,
+    cameraMode: "third",
+    menuOpen: false,
+    defeated: 0,
+    toast: "",
+    decisions: [],
+    inventory: ["Healing Draught", "Moonthread", "Quest Token"],
+    skills: ["Wayfarer's Step"],
+    knowledge: [],
+    relationships: { Varada: 0, Soma: 0 },
+    position: [0, 0, 8],
+    weapon: "Sunsteel",
+  }),
 }));

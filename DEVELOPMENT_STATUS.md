@@ -8,11 +8,15 @@
 - Five chapter entries
 - Quest HUD, local save/load, narrative choices and encyclopedia UI
 - Zustand state, unit tests and production build
+- Enemy pursuit and attack state machine
+- Block, dodge, jump and weapon switching
+- Player dashboard, auth guest route and API health
+- Versioned local-save structure and Supabase SQL migration
+- Playwright browser smoke test
 
 ## Remaining
-- Full Rapier collision geometry
-- Supabase cloud saves and authentication
+- Supabase cloud-save UI activation and live provider credentials
 - Original external character/world assets
-- Complete mission and dialogue content
-- Enemy state machines and boss phases
-- Playwright browser automation
+- Complete authored mission dialogue and cinematic sequences
+- Production boss phase choreography
+- Hardware-measured performance

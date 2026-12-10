@@ -6,6 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { chapters, encyclopedia } from "@/content/chapters";
 import { useGameStore } from "@/game/store";
+import { getCloudClient, syncProgress } from "@/lib/cloud-save";
+
+const playerPosition = new THREE.Vector3(0, 0, 8);
+const playerCombat={blocking:false,dodgeUntil:0,verticalVelocity:0};
 
 function Player() {
   const ref=useRef<THREE.Group>(null);
@@ -14,8 +18,15 @@ function Player() {
   const { camera }=useThree();
   const store=useGameStore();
   useEffect(()=>{
-    const down=(e:KeyboardEvent)=>{keys.current[e.code]=true;if(e.code==="KeyC"){store.setCameraMode(store.cameraMode==="third"?"first":"third")}if(e.code==="Escape")store.toggleMenu()};
-    const up=(e:KeyboardEvent)=>{keys.current[e.code]=false};
+    const down=(e:KeyboardEvent)=>{
+      keys.current[e.code]=true;
+      if(e.code==="KeyC"){store.setCameraMode(store.cameraMode==="third"?"first":"third")}
+      if(e.code==="Escape")store.toggleMenu();
+      if(e.code==="KeyF")playerCombat.blocking=true;
+      if(e.code==="KeyQ"&&store.stamina>=20){store.setStamina(store.stamina-20);playerCombat.dodgeUntil=performance.now()+600}
+      if(e.code==="Space"&&playerCombat.verticalVelocity===0&&store.stamina>=12){store.setStamina(store.stamina-12);playerCombat.verticalVelocity=6}
+    };
+    const up=(e:KeyboardEvent)=>{keys.current[e.code]=false;if(e.code==="KeyF")playerCombat.blocking=false};
     const move=(e:MouseEvent)=>{if(document.pointerLockElement)yaw.current-=e.movementX*.002};
     const attack=(e:MouseEvent)=>{if(e.button===0&&!store.menuOpen)window.dispatchEvent(new Event("game:attack"))};
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",move);window.addEventListener("mousedown",attack);
@@ -26,12 +37,17 @@ function Player() {
     const forward=(keys.current.KeyW?1:0)-(keys.current.KeyS?1:0);
     const side=(keys.current.KeyD?1:0)-(keys.current.KeyA?1:0);
     const running=keys.current.ShiftLeft&&forward>0&&store.stamina>0;
-    const speed=(running?8:4)*delta;
+    const dodging=playerCombat.dodgeUntil>performance.now();
+    const speed=(dodging?12:running?8:4)*delta;
     const dx=(-Math.sin(yaw.current)*forward+Math.cos(yaw.current)*side)*speed;
     const dz=(-Math.cos(yaw.current)*forward-Math.sin(yaw.current)*side)*speed;
     ref.current.position.x=THREE.MathUtils.clamp(ref.current.position.x+dx,-30,30);
     ref.current.position.z=THREE.MathUtils.clamp(ref.current.position.z+dz,-30,30);
+    playerCombat.verticalVelocity-=18*delta;
+    ref.current.position.y=Math.max(0,ref.current.position.y+playerCombat.verticalVelocity*delta);
+    if(ref.current.position.y===0&&playerCombat.verticalVelocity<0)playerCombat.verticalVelocity=0;
     ref.current.rotation.y=yaw.current;
+    playerPosition.copy(ref.current.position);
     if(running)store.setStamina(store.stamina-24*delta);else store.setStamina(store.stamina+12*delta);
     const position=ref.current.position;
     if(store.cameraMode==="third"){
@@ -51,14 +67,14 @@ function Player() {
 
 function Enemy(){
   const ref=useRef<THREE.Group>(null);
-  const [phase,setPhase]=useState(0);
+  const ai=useRef<"idle"|"pursuit"|"attack"|"stagger"|"death">("idle");
+  const cooldown=useRef(0);
   const store=useGameStore();
   useEffect(()=>{
     const attack=()=>{
       if(!ref.current||store.menuOpen)return;
-      const player=document.querySelector("[data-player]");
       const enemies=ref.current;
-      const distance=Math.abs(enemies.position.x-storeEnemyPos.x)+Math.abs(enemies.position.z-storeEnemyPos.z);
+      const distance=enemies.position.distanceTo(playerPosition);
       if(distance<4&&store.stamina>=15){
         store.setStamina(store.stamina-15);
         const damage=24+store.level*3;
@@ -69,12 +85,38 @@ function Enemy(){
     window.addEventListener("game:attack",attack);
     return()=>window.removeEventListener("game:attack",attack);
   },[store]);
-  useFrame((state)=>{
+  useFrame((state,delta)=>{
     if(!ref.current)return;
     const t=state.clock.elapsedTime;
+    cooldown.current=Math.max(0,cooldown.current-delta);
+    const distance=ref.current.position.distanceTo(playerPosition);
+    if(store.enemyHealth<=0){
+      ai.current="death";
+    }else if(distance<3.2){
+      ai.current="attack";
+      if(cooldown.current<=0){
+        cooldown.current=1.8;
+        const perfectDodge=playerCombat.dodgeUntil>performance.now();
+        if(!perfectDodge){
+          const damage=playerCombat.blocking?3:9;
+          store.setHealth(store.health-damage);
+          if(playerCombat.blocking)store.setToast("Perfect guard — stamina held");
+          else store.setToast(store.health<=9?"Near death — restore at checkpoint":"Enemy strike");
+        }else{
+          store.setToast("Perfect dodge");
+        }
+      }
+    }else if(distance<14){
+      ai.current="pursuit";
+      const direction=playerPosition.clone().sub(ref.current.position).normalize();
+      ref.current.position.add(direction.multiplyScalar(delta*1.7));
+      ref.current.lookAt(playerPosition.x,ref.current.position.y,playerPosition.z);
+    }else{
+      ai.current="idle";
+      ref.current.position.x+=Math.sin(t*.35)*delta*.12;
+    }
     ref.current.position.y=Math.sin(t*2)*.08;
-    ref.current.rotation.y=Math.sin(t*.7)*.15;
-    if(store.enemyHealth<=0&&!phase){setPhase(1)}
+    if(ai.current==="death")ref.current.rotation.z+=delta*.8;
   });
   return <group ref={ref} position={[0,0,-5]} data-player="enemy">
     <mesh castShadow position={[0,1.15,0]}><boxGeometry args={[1.3,2.2,1]}/><meshStandardMaterial color="#2a2025" roughness={.55}/></mesh>
@@ -82,8 +124,6 @@ function Enemy(){
     <mesh castShadow position={[0,1.25,.7]}><boxGeometry args={[2.4,.12,.12]}/><meshStandardMaterial color="#9da2a0" metalness={.9}/></mesh>
   </group>;
 }
-
-const storeEnemyPos={x:0,z:-5};
 
 function World(){
   return <>
@@ -100,6 +140,11 @@ function World(){
       </group>
     })}
     {Array.from({length:10}).map((_,i)=><mesh key={i} receiveShadow position={[Math.sin(i*3)*20,.08,Math.cos(i*2)*18]}><boxGeometry args={[3,.16,3]}/><meshStandardMaterial color="#6a5a45" roughness={.9}/></mesh>)}
+    <group position={[6,0,-8]}>
+      <mesh castShadow position={[0,1.1,0]}><capsuleGeometry args={[.42,1.6,6,10]}/><meshStandardMaterial color="#d0a15f" roughness={.8}/></mesh>
+      <mesh castShadow position={[0,2.25,0]}><sphereGeometry args={[.36,12,8]}/><meshStandardMaterial color="#b87948"/></mesh>
+      <pointLight position={[0,2.8,0]} intensity={1.2} distance={5} color="#ffc66d"/>
+    </group>
     <Float speed={1.5} floatIntensity={.8}><mesh position={[-7,3,-12]}><torusKnotGeometry args={[1.2,.16,80,12]}/><meshStandardMaterial color="#e7b35e" emissive="#7c461c" emissiveIntensity={.5}/></mesh></Float>
     <Stars radius={40} depth={20} count={800} factor={2} fade/>
   </>;
@@ -107,12 +152,36 @@ function World(){
 
 export default function Game(){
   const store=useGameStore();const chapter=chapters[store.chapter-1];
+  const [challengeOpen,setChallengeOpen]=useState(false);
+  const [accountOpen,setAccountOpen]=useState(false);
+  const [email,setEmail]=useState("");
+  const [accountMessage,setAccountMessage]=useState("");
   useEffect(()=>{
     const el=document.body;const enter=()=>{if(el.requestPointerLock)el.requestPointerLock()};
     window.addEventListener("click",enter,{once:true});
     return()=>window.removeEventListener("click",enter);
   },[]);
   useEffect(()=>{if(!store.toast)return;const id=setTimeout(()=>store.setToast(""),2400);return()=>clearTimeout(id)},[store.toast,store]);
+  const answerChallenge=(index:number)=>{
+    if(index===chapter.challenge.correct){store.addXp(75);store.discover(chapter.name);store.setToast(`Correct — ${chapter.challenge.lesson}`)}
+    else store.setToast(`Reflect and try again — ${chapter.challenge.lesson}`);
+    setChallengeOpen(false);
+  };
+  const signInAndSync=async()=>{
+    const supabase=getCloudClient();
+    if(!supabase){setAccountMessage("Add Supabase public keys in Vercel to enable account sync. Your local save is still active.");return;}
+    const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.href}});
+    if(error){setAccountMessage(error.message);return;}
+    setAccountMessage("Check your email for the secure sign-in link, then return here and press Sync current account.");
+  };
+  const syncCurrentAccount=async()=>{
+    const supabase=getCloudClient();
+    if(!supabase){setAccountMessage("Cloud saves are not configured yet.");return;}
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user){setAccountMessage("Open the sign-in link from your email first.");return;}
+    try { await syncProgress(user.id,store); setAccountMessage("Cloud save synchronized."); }
+    catch (error) { setAccountMessage(error instanceof Error ? error.message : "Sync failed. Please try again."); }
+  };
   return <main className="game-shell">
     <div className="game-canvas"><Canvas shadows dpr={[1,1.5]} camera={{position:[6,5,10],fov:55}}><World/><Player/><Enemy/><Environment preset="forest"/></Canvas></div>
     <div className="hud">
@@ -133,12 +202,23 @@ export default function Game(){
       <div className="menu-grid">
         <button onClick={store.save}>Save Journey<small>Local checkpoint</small></button>
         <button onClick={store.load}>Restore Save<small>Continue locally</small></button>
+        <button onClick={()=>setAccountOpen(true)}>Account & Cloud Save<small>Sign in and sync progress</small></button>
+        <button onClick={()=>setChallengeOpen(true)}>Learning Challenge<small>Earn 75 XP • {chapter.region}</small></button>
         <button onClick={()=>store.setCameraMode(store.cameraMode==="third"?"first":"third")}>Switch Camera<small>Currently {store.cameraMode}-person</small></button>
         <button onClick={()=>store.makeDecision("Protected the shrine")}>Protect the Shrine<small>Narrative choice</small></button>
         <button onClick={()=>store.makeDecision("Sought the hidden witness")}>Seek Hidden Truth<small>Narrative choice</small></button>
+        <button onClick={()=>store.setWeapon(store.weapon==="Sunsteel"?"Ash Bow":"Sunsteel")}>Switch Weapon<small>Equipped: {store.weapon}</small></button>
+        {store.inventory.map(item=><button key={item} onClick={()=>store.discover(item)}>{item}<small>Inventory equipment or consumable</small></button>)}
+        {store.skills.map(skill=><button key={skill}>{skill}<small>Learned skill • {store.level>=2?"Ready":"Requires level 2"}</small></button>)}
+        {store.knowledge.map(entry=><button key={entry}>{entry}<small>Discovered lore</small></button>)}
+        <button onClick={()=>store.discover("The Dharma of Shelter")}>Read Nearby Tablet<small>Discover mythology knowledge</small></button>
+        <button onClick={()=>{store.makeDecision("Varada joined the crossing");}}>Speak with Varada<small>Trust {store.relationships.Varada}</small></button>
+        <button onClick={()=>store.nextChapter()}>Advance Chapter<small>Only after completing the region objective</small></button>
         {encyclopedia.map(entry=><button key={entry.name}><b>{entry.name}</b><small>{entry.category} • {entry.description}</small></button>)}
       </div>
       <button className="close-menu" onClick={store.toggleMenu}>Resume</button>
     </div></div>}
+    {challengeOpen&&<div className="modal"><div className="modal-card"><p className="eyebrow">Mythology field notes</p><h2>{chapter.name}</h2><p>{chapter.challenge.question}</p><div className="answer-list">{chapter.challenge.answers.map((answer:string,index:number)=><button key={answer} onClick={()=>answerChallenge(index)}>{answer}</button>)}</div><button className="text-button" onClick={()=>setChallengeOpen(false)}>Return to journey</button></div></div>}
+    {accountOpen&&<div className="modal"><div className="modal-card"><p className="eyebrow">Keep your path</p><h2>Account & cloud saves</h2><p>Use a passwordless email link. Progress remains saved locally until cloud sync is configured.</p><input aria-label="Email address" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" type="email"/><button className="sync-button" onClick={signInAndSync}>Send sign-in link</button><button className="text-button" onClick={syncCurrentAccount}>Sync current account</button>{accountMessage&&<p className="account-message">{accountMessage}</p>}<button className="text-button" onClick={()=>setAccountOpen(false)}>Close</button></div></div>}
   </main>;
 }

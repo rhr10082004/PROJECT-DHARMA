@@ -1,9 +1,9 @@
 export const chapters=[
- {name:"The Awakening",region:"Sravana Forest",objective:"Follow the beacon to the hermitage",enemy:"Ashfang Scout"},
- {name:"The Exiled Lands",region:"The Emberwood",objective:"Speak with Sage Varada",enemy:"Dusk Marauder"},
- {name:"The Vanara Alliance",region:"Suncrest Highlands",objective:"Earn the vanara captains' trust",enemy:"Stoneback Captain"},
- {name:"Kingdom of Lanka",region:"Lanka of Embers",objective:"Cross the citadel and uncover the truth",enemy:"Ember Elite"},
- {name:"The Final War",region:"The Dharma Battlefield",objective:"Confront the shadow beyond war",enemy:"Suryakara"},
+ {name:"The Awakening",region:"Sravana Forest",objective:"Follow the beacon to the hermitage",enemy:"Ashfang Scout",challenge:{question:"In Indian thought, dharma is best understood as…",answers:["Personal duty and right relation", "A single warrior caste", "A location in the forest"],correct:0,lesson:"Dharma concerns duty, ethical order, and the consequences of choice."}},
+ {name:"The Exiled Lands",region:"The Emberwood",objective:"Speak with Sage Varada",enemy:"Dusk Marauder",challenge:{question:"Which genre most commonly features astras?",answers:["Epic literature", "Modern tax law", "Architecture manuals"],correct:0,lesson:"Astras are powerful weapons in Indian epic literature, often tied to knowledge and restraint."}},
+ {name:"The Vanara Alliance",region:"Suncrest Highlands",objective:"Earn the vanara captains' trust",enemy:"Stoneback Captain",challenge:{question:"In the Ramayana tradition, vanaras are associated with…",answers:["Forest allies", "Ocean merchants", "Mountain spirits only"],correct:0,lesson:"Vanaras are important forest allies in the Ramayana; this game uses an original fictional interpretation."}},
+ {name:"Kingdom of Lanka",region:"Lanka of Embers",objective:"Cross the citadel and uncover the truth",enemy:"Ember Elite",challenge:{question:"A responsible retelling should distinguish…",answers:["Original fiction from source tradition", "Only visual effects from music", "Maps from menus"],correct:0,lesson:"Project Dharma is fictional and credits the epic traditions that inspired its themes."}},
+ {name:"The Final War",region:"The Dharma Battlefield",objective:"Confront the shadow beyond war",enemy:"Suryakara",challenge:{question:"What gives a branching ending its ethical weight?",answers:["Consequences of earlier choices", "The number of enemies", "A random coin toss"],correct:0,lesson:"The final path reflects values expressed through the player’s decisions."}},
 ];
 export const encyclopedia=[
  {name:"Dharma",category:"Concept",description:"Duty, order, righteousness and the right relation between choice and consequence.",tradition:"Classical Indian philosophical traditions"},

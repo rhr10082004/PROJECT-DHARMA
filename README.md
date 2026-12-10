@@ -26,3 +26,14 @@ Open `http://localhost:3000/play`.
 npm test
 npm run build
 ```
+
+## Cloud saves (optional)
+
+The game works without an account using local browser checkpoints. To enable passwordless accounts and cross-device saves, create a Supabase project, apply `supabase/migrations/0001_initial.sql`, then add these Vercel environment variables:
+
+```text
+NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY
+```
+
+The in-game Account panel sends a magic link and syncs a player profile after sign-in.
