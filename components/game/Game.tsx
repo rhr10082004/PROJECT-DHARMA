@@ -1,18 +1,15 @@
-"use client";
+﻿"use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Float, Stars } from "@react-three/drei";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { chapters, encyclopedia } from "@/content/chapters";
-import { quests } from "@/content/quests";
 import { useGameStore } from "@/game/store";
 import { getCloudClient, syncProgress } from "@/lib/cloud-save";
 
 const playerPosition = new THREE.Vector3(0, 0, 8);
 const playerCombat={blocking:false,dodgeUntil:0,verticalVelocity:0};
-let comboWindowUntil=0;
-let comboStep=0;
 
 function Player() {
   const ref=useRef<THREE.Group>(null);
@@ -28,15 +25,10 @@ function Player() {
       if(e.code==="KeyF")playerCombat.blocking=true;
       if(e.code==="KeyQ"&&store.stamina>=20){store.setStamina(store.stamina-20);playerCombat.dodgeUntil=performance.now()+600}
       if(e.code==="Space"&&playerCombat.verticalVelocity===0&&store.stamina>=12){store.setStamina(store.stamina-12);playerCombat.verticalVelocity=6}
-      if(e.code==="KeyR")store.useHealingDraught();
     };
     const up=(e:KeyboardEvent)=>{keys.current[e.code]=false;if(e.code==="KeyF")playerCombat.blocking=false};
     const move=(e:MouseEvent)=>{if(document.pointerLockElement)yaw.current-=e.movementX*.002};
-    const attack=(e:MouseEvent)=>{
-      if(store.menuOpen)return;
-      if(e.button===0)window.dispatchEvent(new CustomEvent("game:attack",{detail:{heavy:false}}));
-      if(e.button===2)window.dispatchEvent(new CustomEvent("game:attack",{detail:{heavy:true}}));
-    };
+    const attack=(e:MouseEvent)=>{if(e.button===0&&!store.menuOpen)window.dispatchEvent(new Event("game:attack"))};
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",move);window.addEventListener("mousedown",attack);
     return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",move);window.removeEventListener("mousedown",attack)};
   },[store]);
@@ -79,28 +71,15 @@ function Enemy(){
   const cooldown=useRef(0);
   const store=useGameStore();
   useEffect(()=>{
-    const attack=(event:Event)=>{
+    const attack=()=>{
       if(!ref.current||store.menuOpen)return;
       const enemies=ref.current;
       const distance=enemies.position.distanceTo(playerPosition);
-      const customEvent=event as CustomEvent<{heavy:boolean}>;
-      const heavy=customEvent.detail?.heavy===true;
-      const staminaCost=heavy?24:15;
-      if(distance<4&&store.stamina>=staminaCost){
-        store.setStamina(store.stamina-staminaCost);
-        const now=performance.now();
-        if(now>comboWindowUntil){comboStep=1}else{comboStep=Math.min(3,comboStep+1)}
-        comboWindowUntil=now+950;
-        const comboBonus=comboStep*4;
-        const damage=(heavy?38:24+comboBonus)+store.level*3;
+      if(distance<4&&store.stamina>=15){
+        store.setStamina(store.stamina-15);
+        const damage=24+store.level*3;
         store.setEnemyHealth(store.enemyHealth-damage);
-        if(store.enemyHealth-damage<=0){
-          store.defeatEnemy();store.addXp(120);store.completeQuest(quests[store.chapter-1]?.id??"awakening-1");store.nextChapter();
-          enemies.position.set(8+Math.random()*8,0,-5-Math.random()*10);
-        }else{
-          ai.current=heavy?"stagger":"pursuit";
-          store.setToast(heavy?"Heavy stagger":"Light combo");
-        }
+        if(store.enemyHealth-damage<=0){store.defeatEnemy();store.addXp(120);store.nextChapter();enemies.position.set(8+Math.random()*8,0,-5-Math.random()*10)}
       }
     };
     window.addEventListener("game:attack",attack);
@@ -111,18 +90,15 @@ function Enemy(){
     const t=state.clock.elapsedTime;
     cooldown.current=Math.max(0,cooldown.current-delta);
     const distance=ref.current.position.distanceTo(playerPosition);
-    if(store.enemyHealth>50&&store.bossPhase!==1)store.setBossPhase(1);
-    if(store.enemyHealth<=50&&store.enemyHealth>25&&store.bossPhase!==2)store.setBossPhase(2);
-    if(store.enemyHealth<=25&&store.bossPhase!==3)store.setBossPhase(3);
     if(store.enemyHealth<=0){
       ai.current="death";
     }else if(distance<3.2){
       ai.current="attack";
       if(cooldown.current<=0){
-        cooldown.current=store.bossPhase===3?1.05:store.bossPhase===2?1.4:1.8;
+        cooldown.current=1.8;
         const perfectDodge=playerCombat.dodgeUntil>performance.now();
         if(!perfectDodge){
-          const damage=(playerCombat.blocking?3:9)*(store.bossPhase===3?1.35:store.bossPhase===2?1.15:1);
+          const damage=playerCombat.blocking?3:9;
           store.setHealth(store.health-damage);
           if(playerCombat.blocking)store.setToast("Perfect guard — stamina held");
           else store.setToast(store.health<=9?"Near death — restore at checkpoint":"Enemy strike");
@@ -133,7 +109,7 @@ function Enemy(){
     }else if(distance<14){
       ai.current="pursuit";
       const direction=playerPosition.clone().sub(ref.current.position).normalize();
-      ref.current.position.add(direction.multiplyScalar(delta*(1.7+(store.bossPhase-1)*.55)));
+      ref.current.position.add(direction.multiplyScalar(delta*1.7));
       ref.current.lookAt(playerPosition.x,ref.current.position.y,playerPosition.z);
     }else{
       ai.current="idle";
@@ -150,14 +126,9 @@ function Enemy(){
 }
 
 function World(){
-  const chapter=useGameStore((state)=>state.chapter);
-  const palettes=["#071513","#1d1710","#151b32","#28121b","#241b12"];
-  const fogColors=["#071513","#20170f","#151b32","#28121b","#241b12"];
-  const background=palettes[chapter-1]??palettes[0];
-  const fogColor=fogColors[chapter-1]??fogColors[0];
   return <>
-    <color attach="background" args={[background]}/>
-    <fog attach="fog" args={[fogColor,18,55]}/>
+    <color attach="background" args={["#071513"]}/>
+    <fog attach="fog" args={["#071513",18,55]}/>
     <hemisphereLight intensity={1.1} color="#ffdda0" groundColor="#172825"/>
     <directionalLight castShadow position={[12,18,8]} intensity={2.2} color="#ffd28a" shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
     <mesh receiveShadow rotation={[-Math.PI/2,0,0]}><circleGeometry args={[38,64]}/><meshStandardMaterial color="#1c3a30" roughness={.95}/></mesh>
@@ -191,17 +162,6 @@ export default function Game(){
     return()=>window.removeEventListener("click",enter);
   },[]);
   useEffect(()=>{if(!store.toast)return;const id=setTimeout(()=>store.setToast(""),2400);return()=>clearTimeout(id)},[store.toast,store]);
-  useEffect(()=>{
-    if(store.health!==0)return;
-    store.setToast("You fell. The hermitage lantern restores you.");
-    const timer=window.setTimeout(()=>{
-      store.setHealth(100);
-      store.setStamina(100);
-      playerPosition.set(0,0,8);
-      store.setToast("Checkpoint restored");
-    },1200);
-    return()=>window.clearTimeout(timer);
-  },[store.health,store]);
   const answerChallenge=(index:number)=>{
     if(index===chapter.challenge.correct){store.addXp(75);store.discover(chapter.name);store.setToast(`Correct — ${chapter.challenge.lesson}`)}
     else store.setToast(`Reflect and try again — ${chapter.challenge.lesson}`);
@@ -234,7 +194,7 @@ export default function Game(){
       <div className="quest-card"><small>Chapter {store.chapter} • Main objective</small><h3>{chapter.name}</h3><p>{chapter.objective}</p></div>
       {store.cameraMode==="first"&&<div className="crosshair"/>}
       <div className="boss-bar"><strong>{chapter.enemy}</strong><div className="bar"><div className="bar-fill health" style={{width:`${store.enemyHealth}%`}}/></div></div>
-      <div className="controls"><span>WASD Move</span><span>SHIFT Sprint</span><span>Q Dodge</span><span>F Guard</span><span>R Heal ({store.healingDraughts})</span><span>Click Attack</span><span>Right Heavy</span><span>C Camera</span><span>ESC Menu</span></div>
+      <div className="controls"><span>WASD Move</span><span>SHIFT Sprint</span><span>Click Attack</span><span>C Camera</span><span>ESC Menu</span></div>
       {store.toast&&<div className="toast">{store.toast}</div>}
     </div>
     {store.menuOpen&&<div className="overlay-menu"><div className="menu-panel">
@@ -254,11 +214,6 @@ export default function Game(){
         <button onClick={()=>store.discover("The Dharma of Shelter")}>Read Nearby Tablet<small>Discover mythology knowledge</small></button>
         <button onClick={()=>{store.makeDecision("Varada joined the crossing");}}>Speak with Varada<small>Trust {store.relationships.Varada}</small></button>
         <button onClick={()=>store.nextChapter()}>Advance Chapter<small>Only after completing the region objective</small></button>
-        {quests.map(quest=><button key={quest.id} onClick={()=>store.completeQuest(quest.id)}><b>{quest.title}</b><small>{quest.region} • {store.completedQuests.includes(quest.id)?"Completed":quest.type}</small></button>)}
-        {store.chapter===5&&<>
-          <button onClick={()=>store.chooseEnding("Guardian")}>Choose the Guardian Ending<small>Preserve the realm through mercy</small></button>
-          <button onClick={()=>store.chooseEnding("Seeker")}>Choose the Seeker Ending<small>Reveal the hidden witness</small></button>
-        </>}
         {encyclopedia.map(entry=><button key={entry.name}><b>{entry.name}</b><small>{entry.category} • {entry.description}</small></button>)}
       </div>
       <button className="close-menu" onClick={store.toggleMenu}>Resume</button>
