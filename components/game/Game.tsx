@@ -1,50 +1,21 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer, useAnimations, useGLTF } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { chapters, encyclopedia } from "@/content/chapters";
 import { quests } from "@/content/quests";
 import { useGameStore } from "@/game/store";
 import { getCloudClient, syncProgress } from "@/lib/cloud-save";
 import Ayodhya from "./Ayodhya";
+import TrainingCharacter from "./TrainingCharacter";
 
 const playerPosition = new THREE.Vector3(0, 0, 8);
 const enemyPosition = new THREE.Vector3(0, 0, -5);
 const playerCombat={blocking:false,dodgeUntil:0,parryUntil:0,verticalVelocity:0};
 let comboWindowUntil=0;
 let comboStep=0;
-
-function useCharacterAppearance(scene: THREE.Group, role: "rama" | "rival" | "mentor") {
-  const appearance = useMemo(() => {
-    const model = cloneSkeleton(scene);
-    const armor = new THREE.MeshStandardMaterial({
-      color: role === "rama" ? "#c9923a" : role === "rival" ? "#713b2e" : "#c18e59",
-      metalness: role === "mentor" ? .1 : .53,
-      roughness: .46,
-    });
-    const cloth = new THREE.MeshStandardMaterial({
-      color: role === "rama" ? "#df921e" : role === "rival" ? "#351f1f" : "#ac502b",
-      roughness: .88,
-    });
-    const skin = new THREE.MeshStandardMaterial({
-      color: role === "rama" ? "#647f9f" : "#9e6248",
-      roughness: .68,
-    });
-    model.traverse(object => {
-      if (!(object instanceof THREE.Mesh)) return;
-      const name = object.name.toLowerCase();
-      object.material = /head|hand|arm/.test(name) ? skin : /foot|leg/.test(name) ? cloth : armor;
-      object.castShadow = true;
-      object.receiveShadow = true;
-    });
-    return {model, materials:[armor, cloth, skin]};
-  }, [scene, role]);
-  useEffect(() => () => appearance.materials.forEach(material => material.dispose()), [appearance]);
-  return appearance.model;
-}
 
 function Player() {
   const ref=useRef<THREE.Group>(null);
@@ -53,10 +24,6 @@ function Player() {
   const pitch=useRef(.2);
   const cameraGoal=useMemo(()=>new THREE.Vector3(),[]);
   const positionSaveUntil=useRef(0);
-  const model=useGLTF("/assets/characters/Enemy.glb");
-  const modelScene=useCharacterAppearance(model.scene,"rama");
-  const animations=useAnimations(model.animations,ref);
-  const activeAction=useRef<THREE.AnimationAction|null>(null);
   const { camera }=useThree();
   const store=useGameStore();
   useEffect(()=>{
@@ -141,16 +108,9 @@ function Player() {
       camera.position.lerp(new THREE.Vector3(position.x,position.y+2,position.z),.25);
       camera.lookAt(position.x-Math.sin(yaw.current)*10,position.y+1.5,position.z-Math.cos(yaw.current)*10);
     }
-    const clipName=running?"Running":forward||side?"Walking":"Idle";
-    const next=animations.actions[clipName]??Object.values(animations.actions).find(Boolean)??null;
-    if(next&&next!==activeAction.current){
-      activeAction.current?.fadeOut(.18);
-      next.reset().fadeIn(.18).play();
-      activeAction.current=next;
-    }
   });
   return <group ref={ref} position={[0,0,8]} visible={store.cameraMode==="third"}>
-    <primitive object={modelScene} scale={1.55} position={[0,-.05,0]} />
+    <TrainingCharacter role="rama" />
   </group>;
 }
 
@@ -158,10 +118,6 @@ function Enemy(){
   const ref=useRef<THREE.Group>(null);
   const ai=useRef<"idle"|"pursuit"|"attack"|"stagger"|"death">("idle");
   const cooldown=useRef(0);
-  const model=useGLTF("/assets/characters/Enemy.glb");
-  const modelScene=useCharacterAppearance(model.scene,"rival");
-  const animations=useAnimations(model.animations,ref);
-  const activeAction=useRef<THREE.AnimationAction|null>(null);
   const store=useGameStore();
   useEffect(()=>{
     const attack=(event:Event)=>{
@@ -234,24 +190,15 @@ function Enemy(){
     }
     ref.current.position.y=0;
     if(ai.current==="death")ref.current.rotation.z+=delta*.8;
-    const enemyClip=ai.current==="pursuit"?"Walking":ai.current==="attack"?"Punch":"Idle";
-    const nextEnemy=animations.actions[enemyClip]??Object.values(animations.actions).find(Boolean)??null;
-    if(nextEnemy&&nextEnemy!==activeAction.current){
-      activeAction.current?.fadeOut(.18);
-      nextEnemy.reset().fadeIn(.18).play();
-      activeAction.current=nextEnemy;
-    }
   });
   return <group ref={ref} position={[0,0,-5]} data-player="enemy">
-    <primitive object={modelScene} scale={1} position={[0,-.08,0]} />
+    <TrainingCharacter role="rival" />
   </group>;
 }
 
 function Mentor(){
-  const model=useGLTF("/assets/characters/Enemy.glb");
-  const scene=useCharacterAppearance(model.scene,"mentor");
   return <group position={[6,0,-8]} rotation={[0,-.45,0]}>
-    <primitive object={scene} scale={1.3} />
+    <TrainingCharacter role="mentor" />
   </group>;
 }
 
