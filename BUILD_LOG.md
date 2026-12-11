@@ -1,0 +1,21 @@
+# Build Log
+
+## 2026-12-15 — Native editor retries
+
+Both Development builds stopped before C++ compilation. Windows Code Integrity event 3077 at 00:33:17 identified ProjectDharmaModuleRules.dll and policy {0283ac0f-fff1-49ae-ada1-8a933130cad6}. UBT reported 0x800711C7 followed by a sharing violation on regeneration. The retry after save and campaign changes produced the same errors. No policy changes were made.
+
+Latest log: `D:\GameDevelopment\BuildLogs\UBT_ProjectDharmaEditor_Development_20261215_003442.log`.
+
+## 2026-12-11 — Native editor build retry
+
+- Command: `UnrealProject/Scripts/Build-ProjectDharma.ps1 -Configuration Development`
+- Target: `ProjectDharmaEditor Win64 Development`
+- Result: `BLOCKED`
+- Evidence: UnrealBuildTool could not load `UnrealProject/Intermediate/Build/BuildRules/ProjectDharmaModuleRules.dll` because Windows Application Control rejected it (`0x800711C7`). It then could not recreate that assembly because another process held the file.
+- No security policy, file-signature, or access-control bypass was attempted.
+
+## 2026-12-11 — Browser prototype checks
+
+- `npm test`: `PASSED` — 10 unit tests across 1 test file.
+- `npm run build`: `PASSED` — Next.js production build completed and generated 12 routes.
+- These results apply only to the separate browser prototype; they do not verify a native Unreal build or gameplay.

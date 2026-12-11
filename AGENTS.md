@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+---
+
+## PROJECT DHARMA — RAMAYANA Native Unreal Engine 5.9 Rules
+
+- **Authoritative Game Project**: `D:\GAME DEVELOPMENT\project-dharma\UnrealProject\ProjectDharma.uproject` (display name `RAMAYANA`, Unreal Engine 5.9).
+- **Separate Web Prototype**: The Next.js / Three.js app at repository root is a separate browser showcase/prototype and MUST NOT be presented as the completed native Unreal Engine game.
+- **D: Drive Storage Policy**: All new large caches, build logs, backups, Blender sources, asset libraries, and packaged Windows builds must go under `D:\GameDevelopment\` and `D:\GameBuilds\PROJECT_DHARMA\`.
+- **Verification Discipline**: Never mark any Unreal module `COMPILED` or `TESTED` without direct observed UBT / Automation / runtime output. Preserve exact external blocker status (`0x800711C7` Application Control) until cleared by an authorized Windows security policy change.

@@ -17,6 +17,63 @@ const playerCombat={blocking:false,dodgeUntil:0,parryUntil:0,verticalVelocity:0}
 let comboWindowUntil=0;
 let comboStep=0;
 
+function createForestFloorTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not create the forest ground texture.");
+  context.fillStyle = "#65714f";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < 2800; i += 1) {
+    const seed = i * 127.1;
+    const x = (Math.sin(seed) * 0.5 + 0.5) * canvas.width;
+    const y = (Math.sin(seed * 0.73) * 0.5 + 0.5) * canvas.height;
+    const radius = 0.35 + (Math.sin(seed * 2.17) * 0.5 + 0.5) * 1.8;
+    const shade = Math.round(48 + (Math.sin(seed * 1.31) * 0.5 + 0.5) * 42);
+    context.fillStyle = `rgba(${shade},${shade + 13},${shade - 4},0.12)`;
+    context.beginPath();
+    context.ellipse(x, y, radius * 1.7, radius, seed, 0, Math.PI * 2);
+    context.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(12, 12);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+function createStreamTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 512;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not create the stream texture.");
+  const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+  gradient.addColorStop(0, "#355b57");
+  gradient.addColorStop(0.5, "#a9c8b7");
+  gradient.addColorStop(1, "#497b78");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < 85; i += 1) {
+    const y = i * 7;
+    context.strokeStyle = `rgba(218,239,222,${0.04 + (i % 5) * 0.018})`;
+    context.lineWidth = i % 9 === 0 ? 2 : 1;
+    context.beginPath();
+    context.moveTo(0, y);
+    context.bezierCurveTo(70, y - 10, 170, y + 10, canvas.width, y - 3);
+    context.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
 function Player() {
   const ref=useRef<THREE.Group>(null);
   const keys=useRef<Record<string,boolean>>({});
@@ -76,7 +133,7 @@ function Player() {
     playerCombat.verticalVelocity-=18*delta;
     ref.current.position.y=Math.max(0,ref.current.position.y+playerCombat.verticalVelocity*delta);
     if(ref.current.position.y===0&&playerCombat.verticalVelocity<0)playerCombat.verticalVelocity=0;
-    ref.current.rotation.y=yaw.current;
+    ref.current.rotation.y=yaw.current+Math.PI;
     playerPosition.copy(ref.current.position);
     const now=performance.now();
     if(now>=positionSaveUntil.current){
@@ -88,12 +145,18 @@ function Player() {
     const position=ref.current.position;
     if(store.cameraMode==="third"){
       if(store.targetLocked){
-        const offset=new THREE.Vector3().subVectors(position,enemyPosition).normalize().multiplyScalar(7);
-        camera.position.lerp(new THREE.Vector3(position.x+offset.x,position.y+5,position.z+offset.z),.12);
-        camera.lookAt(enemyPosition.x,enemyPosition.y+1.4,enemyPosition.z);
+        const offset=new THREE.Vector3().subVectors(position,enemyPosition).normalize().multiplyScalar(8);
+        camera.position.lerp(new THREE.Vector3(position.x+offset.x+1.2,position.y+3.8,position.z+offset.z),.1);
+        camera.lookAt(enemyPosition.x,enemyPosition.y+1.3,enemyPosition.z);
       }else{
-        camera.position.lerp(new THREE.Vector3(position.x+7*Math.sin(yaw.current),position.y+5,position.z+7*Math.cos(yaw.current)),.08);
-        camera.lookAt(position.x,position.y+1.4,position.z);
+        const distance=8.2;
+        const shoulder=1.2;
+        camera.position.lerp(new THREE.Vector3(
+          position.x+distance*Math.sin(yaw.current)+shoulder*Math.cos(yaw.current),
+          position.y+3.8,
+          position.z+distance*Math.cos(yaw.current)-shoulder*Math.sin(yaw.current),
+        ),.1);
+        camera.lookAt(position.x,position.y+1.25,position.z);
       }
     }else{
       camera.position.lerp(new THREE.Vector3(position.x,position.y+2,position.z),.25);
@@ -108,7 +171,7 @@ function Player() {
     }
   });
   return <group ref={ref} position={[0,0,8]} visible={store.cameraMode==="third"}>
-    <primitive object={modelScene} scale={1.55} position={[0,-.05,0]} />
+    <primitive object={modelScene} scale={.7} position={[0,-.05,0]} />
   </group>;
 }
 
@@ -201,16 +264,15 @@ function Enemy(){
     }
   });
   return <group ref={ref} position={[0,0,-5]} data-player="enemy">
-    <primitive object={modelScene} scale={1} position={[0,-.08,0]} />
+    <primitive object={modelScene} scale={.7} position={[0,-.08,0]} />
   </group>;
 }
 
 function ForestTerrain(){
   const geometry=useMemo(()=>{
-    const g=new THREE.PlaneGeometry(76,76,64,64);
+    const g=new THREE.PlaneGeometry(76,76,128,128);
     g.rotateX(-Math.PI/2);
     const positions=g.attributes.position;
-    const colors:number[]=[];
     for(let i=0;i<positions.count;i++){
       const x=positions.getX(i);
       const z=positions.getZ(i);
@@ -218,37 +280,60 @@ function ForestTerrain(){
       const forestClear=Math.max(0,1-Math.sqrt(x*x+(z-8)*(z-8))/18);
       const y=elevation*.65*forestClear;
       positions.setY(i,y);
-      const shade=new THREE.Color().lerpColors(new THREE.Color("#4a6441"),new THREE.Color("#1e3f32"),Math.max(0,Math.min(1,(y+1)/3)));
-      colors.push(shade.r,shade.g,shade.b);
     }
-    g.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
     g.computeVertexNormals();
     return g;
   },[]);
+  const groundTexture=useMemo(()=>createForestFloorTexture(),[]);
   return <RigidBody type="fixed" colliders={false}>
     <CuboidCollider args={[38,.1,38]} position={[0,-.12,0]}/>
-    <mesh receiveShadow geometry={geometry}><meshStandardMaterial vertexColors roughness={.86} metalness={.04}/></mesh>
+    <mesh receiveShadow geometry={geometry}><meshStandardMaterial map={groundTexture} roughness={.96} metalness={.02}/></mesh>
   </RigidBody>;
 }
 
 function AncientTree({position,scale=1}: {position:[number,number,number];scale?:number}){
-  const crown=useMemo(()=>[
-    new THREE.Vector3(-.8,5.4,.2),
-    new THREE.Vector3(.1,6.2,.7),
-    new THREE.Vector3(.9,5.3,-.2),
-    new THREE.Vector3(.15,7,.1),
-  ],[]);
+  const canopy=useRef<THREE.Group>(null);
+  useFrame((state)=>{
+    if(canopy.current)canopy.current.rotation.z=Math.sin(state.clock.elapsedTime*.28+position[0])*.012;
+  });
   return <group position={position} scale={scale}>
-    <mesh castShadow position={[0,2.7,0]}><cylinderGeometry args={[.28,.55,5.4,10]}/><meshStandardMaterial color="#4b3322" roughness={1}/></mesh>
-    {crown.map((p,i)=><mesh key={i} castShadow position={p} scale={[1.5,1.15,1.35]}><icosahedronGeometry args={[1.25,2]}/><meshStandardMaterial color={i%2?"#1f4c38":"#315e43"} roughness={.92}/></mesh>)}
+    <mesh castShadow receiveShadow position={[0,4.2,0]}><cylinderGeometry args={[.24,.62,8.4,24,8]}/><meshStandardMaterial color="#493526" roughness={.94} metalness={.01}/></mesh>
+    {[-1,1].map((side)=> <mesh key={side} castShadow position={[side*.95,4.6,-.05]} rotation={[0,0,-side*.62]}><cylinderGeometry args={[.12,.24,3.8,16,5]}/><meshStandardMaterial color="#503a2a" roughness={.96}/></mesh>)}
+    {[-2.2,-1.1,1.1,2.2].map((side)=> <mesh key={side} castShadow position={[side*.38,.48,.1]} rotation={[0,0,-side*.31]}><coneGeometry args={[.28,2.6,16]}/><meshStandardMaterial color="#493526" roughness={.98}/></mesh>)}
+    <group ref={canopy}>
+      {[
+        [-1.25,6.9,.05,1.6],[-.3,7.8,.4,1.75],[.85,7.05,-.2,1.65],
+        [.1,8.7,.1,1.5],[-2,7.8,-.4,1.2],[1.9,7.9,.3,1.25],
+      ].map(([x,y,z,r],i)=><mesh key={i} castShadow position={[x,y,z]} scale={[r*1.15,r*.84,r]}><sphereGeometry args={[1,24,18]}/><meshStandardMaterial color={i%3===0?"#355c3e":i%2?"#284b34":"#426747"} roughness={.91} metalness={.01}/></mesh>)}
+    </group>
   </group>;
+}
+
+function ForestStream() {
+  const texture=useMemo(()=>createStreamTexture(),[]);
+  const textureRef=useRef(texture);
+  const water=useRef<THREE.Mesh>(null);
+  useFrame((_,delta)=>{
+    textureRef.current.offset.y=(textureRef.current.offset.y+delta*.075)%1;
+    if(water.current)water.current.position.y=.12+Math.sin(performance.now()*.0008)*.025;
+  });
+  return <>
+    <mesh ref={water} receiveShadow position={[-18,.12,-10]} rotation={[-Math.PI/2,0,.18]}>
+      <planeGeometry args={[5,52,1,48]}/>
+      <meshPhysicalMaterial map={texture} color="#b4d2c4" roughness={.2} metalness={.08} transparent opacity={.88} transmission={.12} clearcoat={.85} clearcoatRoughness={.12}/>
+    </mesh>
+    <mesh position={[-18,1.2,-34]} rotation={[0,0,.18]}>
+      <planeGeometry args={[5.2,4,1,24]}/>
+      <meshPhysicalMaterial map={texture} color="#d2e8de" roughness={.12} transparent opacity={.72} transmission={.18} emissive="#416c68" emissiveIntensity={.12}/>
+    </mesh>
+  </>;
 }
 
 function Sage(){
   const sage=useGLTF("/assets/characters/Enemy.glb");
   const scene=useMemo(()=>cloneSkeleton(sage.scene),[sage.scene]);
   return <group position={[6,0,-8]}>
-    <primitive object={scene} scale={1.45} position={[0,0,0]} />
+    <primitive object={scene} scale={.7} position={[0,0,0]} />
     <pointLight position={[0,2.8,0]} intensity={1.4} distance={6} color="#ffc66d"/>
     <mesh position={[0,3.35,0]}><sphereGeometry args={[.09,12,8]}/><meshBasicMaterial color="#ffd98a"/></mesh>
   </group>;
@@ -266,12 +351,12 @@ function World(){
     <hemisphereLight intensity={1.35} color="#e7c98f" groundColor="#183126"/>
     <directionalLight castShadow position={[12,18,8]} intensity={3.1} color="#ffd59a" shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
     <ForestTerrain/>
-    {Array.from({length:24}).map((_,i)=>{
-      const a=i*2.399;const r=7+(i%6)*3.4;
-      return <AncientTree key={i} position={[Math.cos(a)*r,0,Math.sin(a)*r]} scale={.75+(i%4)*.12}/>
+    {Array.from({length:36}).map((_,i)=>{
+      const a=i*2.399;const r=16+(i%6)*3.2;
+      return <AncientTree key={i} position={[Math.cos(a)*r,0,Math.sin(a)*r]} scale={.82+(i%4)*.13}/>
     })}
     <Sage/>
-    <mesh receiveShadow position={[-18,.12,-10]} rotation={[-Math.PI/2,0,.18]}><planeGeometry args={[5,52,12,12]}/><meshPhysicalMaterial color="#497f82" roughness={.18} metalness={.08} transparent opacity={.78} transmission={.12}/></mesh>
+    <ForestStream/>
     {[-24,-18,-12,18,24].map((x,i)=><mesh key={x} castShadow position={[x,-1,-24-i*2]} rotation={[0,i*.18,0]}><coneGeometry args={[5+i%2,12,7]}/><meshStandardMaterial color="#31483c" roughness={1}/></mesh>)}
     <group position={[-7,0,-14]}>
       {[-2,2].map(x=><mesh key={x} castShadow position={[x,2.4,0]}><boxGeometry args={[.7,4.8,1.1]}/><meshStandardMaterial color="#77705a" roughness={.78}/></mesh>)}

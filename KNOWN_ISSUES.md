@@ -1,0 +1,11 @@
+# Known Issues
+
+## BLOCKED — Native Unreal build and runtime
+
+Windows Application Control rejects the generated UnrealBuildTool rules assembly at `UnrealProject/Intermediate/Build/BuildRules/ProjectDharmaModuleRules.dll` with `0x800711C7`. The build retry on 2026-12-11 also reported that the same file was in use while UBT attempted regeneration. This prevents compiling, opening, packaging, and visual validation of the native project.
+
+Resolution requires the device owner's approved Windows security-policy workflow. No bypass is authorized or attempted.
+
+## NOT STARTED — Native production content
+
+As of 2026-12-15 the Unreal project's `Content` directory is empty. All ten chapter maps and production assets remain outstanding. Design-reference images are visual targets only.

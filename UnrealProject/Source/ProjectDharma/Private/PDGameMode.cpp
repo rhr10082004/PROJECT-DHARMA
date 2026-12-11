@@ -1,23 +1,71 @@
 #include "PDGameMode.h"
 #include "PDSaveGame.h"
-#include "Kismet/GameplayStatics.h"
 #include "PDCharacter.h"
 #include "PDWeaponData.h"
 #include "PDQuestSubsystem.h"
+#include "PDCampaignSubsystem.h"
+#include "PDKnowledgeSubsystem.h"
+#include "PDProgressionComponent.h"
+#include "PDDharmaBalance.h"
+#include "Kismet/GameplayStatics.h"
+
+APDGameMode::APDGameMode()
+{
+    DefaultPawnClass = APDCharacter::StaticClass();
+}
+
+void APDGameMode::StartNewGame()
+{
+    ApplyProgress(GetDefault<UPDSaveGame>(), true);
+    SavePlayerProgress(AutoSaveSlotName);
+}
+
+bool APDGameMode::ContinueLatestGame()
+{
+    if (!UGameplayStatics::DoesSaveGameExist(AutoSaveSlotName, 0))
+    {
+        return false;
+    }
+    return LoadPlayerProgress(AutoSaveSlotName);
+}
+
+bool APDGameMode::AutoSaveCheckpoint(const FString& CheckpointId)
+{
+    return WriteProgress(AutoSaveSlotName, CheckpointId);
+}
 
 bool APDGameMode::SavePlayerProgress(const FString& SlotName)
 {
+    return WriteProgress(SlotName, FString());
+}
+
+bool APDGameMode::WriteProgress(const FString& SlotName, const FString& CheckpointId)
+{
     UPDSaveGame* Save = Cast<UPDSaveGame>(UGameplayStatics::CreateSaveGameObject(UPDSaveGame::StaticClass()));
     if (!Save) return false;
+    Save->CheckpointId = CheckpointId;
+    Save->Chapter = FMath::Clamp(CurrentChapter, 1, 10);
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        if (const UPDCampaignSubsystem* Campaign = GI->GetSubsystem<UPDCampaignSubsystem>())
+        {
+            const auto Info = Campaign->GetChapterInfo(Save->Chapter);
+            Save->PlayableCharacter = Info.LeadCharacter;
+            Save->RamaAppearanceStage = Info.RamaStage;
+        }
+    }
+
     if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))
     {
         Save->PlayerLocation = Player->GetActorLocation();
         Save->PlayerRotation = Player->GetActorRotation();
         if (const APDCharacter* Character = Cast<APDCharacter>(Player))
         {
+            Save->PlayableCharacter = Character->CharacterIdentity;
+            Save->RamaAppearanceStage = Character->RamaAppearanceStage;
             Save->Health = Character->Health;
             Save->Stamina = Character->Stamina;
-            Save->Level = Character->Level;
+            Save->DivineEnergy = Character->DivineEnergy;
             Save->HealingCharges = Character->HealingCharges;
             Save->UnbankedResolveCurrency = Character->UnbankedResolveCurrency;
             Save->RangedAmmo = Character->RangedAmmo;
@@ -25,16 +73,50 @@ bool APDGameMode::SavePlayerProgress(const FString& SlotName)
             Save->MouseSensitivityX = Character->MouseSensitivityX;
             Save->MouseSensitivityY = Character->MouseSensitivityY;
             Save->AimSensitivity = Character->AimSensitivity;
+            Save->bToggleAim = Character->bToggleAim;
             Save->bInvertMouseX = Character->bInvertMouseX;
             Save->bInvertMouseY = Character->bInvertMouseY;
             if (Character->EquippedWeapon)
+            {
                 Save->EquippedWeaponId = Character->EquippedWeapon->WeaponId.ToString();
+            }
+            if (Character->ProgressionComponent)
+            {
+                Save->Level = Character->ProgressionComponent->Level;
+                Save->Experience = Character->ProgressionComponent->Experience;
+                Save->SkillPoints = Character->ProgressionComponent->SkillPoints;
+                Save->UnlockedSkills = Character->ProgressionComponent->GetUnlockedSkillIds();
+            }
         }
     }
-    Save->Chapter = CurrentChapter;
-    if (UGameInstance* GameInstance = GetGameInstance())
-        if (UPDQuestSubsystem* Quests = GameInstance->GetSubsystem<UPDQuestSubsystem>())
+
+    Save->DefeatedBosses = DefeatedBosses;
+
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        if (UPDQuestSubsystem* Quests = GI->GetSubsystem<UPDQuestSubsystem>())
+        {
             Save->QuestProgress = Quests->GetAllProgress();
+        }
+        if (UPDCampaignSubsystem* Campaign = GI->GetSubsystem<UPDCampaignSubsystem>())
+        {
+            for (const FPDCampaignChapterSummary& Entry : Campaign->GetAllChapters())
+            {
+                if (Entry.bUnlocked) Save->UnlockedChapters.Add(Entry.ChapterNumber);
+                if (Entry.bCompleted) Save->CompletedChapters.Add(Entry.ChapterNumber);
+            }
+        }
+        if (UPDKnowledgeSubsystem* Knowledge = GI->GetSubsystem<UPDKnowledgeSubsystem>())
+        {
+            Save->UnlockedKnowledgeIds = Knowledge->GetUnlockedEntryIds();
+        }
+        if (UPDDharmaBalance* Dharma = GI->GetSubsystem<UPDDharmaBalance>())
+        {
+            Save->DharmaBalance = Dharma->GetBalance();
+            Save->StoryDecisions = Dharma->RecordedConsequences;
+        }
+    }
+
     return UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
 }
 
@@ -42,28 +124,74 @@ bool APDGameMode::LoadPlayerProgress(const FString& SlotName)
 {
     UPDSaveGame* Save = Cast<UPDSaveGame>(UGameplayStatics::LoadGameFromSlot(SlotName, 0));
     if (!Save) return false;
-    CurrentChapter = FMath::Clamp(Save->Chapter, 1, 5);
-    if (UGameInstance* GameInstance = GetGameInstance())
-        if (UPDQuestSubsystem* Quests = GameInstance->GetSubsystem<UPDQuestSubsystem>())
+
+    ApplyProgress(Save, false);
+    return true;
+}
+
+void APDGameMode::ApplyProgress(const UPDSaveGame* Save, bool bNewGame)
+{
+    CurrentChapter = FMath::Clamp(Save->Chapter, 1, 10);
+    DefeatedBosses = Save->DefeatedBosses;
+
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        if (UPDQuestSubsystem* Quests = GI->GetSubsystem<UPDQuestSubsystem>())
+        {
             Quests->RestoreProgress(Save->QuestProgress);
+        }
+        if (UPDCampaignSubsystem* Campaign = GI->GetSubsystem<UPDCampaignSubsystem>())
+        {
+            Campaign->RestoreCampaignState(CurrentChapter, Save->UnlockedChapters, Save->CompletedChapters);
+        }
+        if (UPDKnowledgeSubsystem* Knowledge = GI->GetSubsystem<UPDKnowledgeSubsystem>())
+        {
+            Knowledge->RestoreUnlockedEntries(Save->UnlockedKnowledgeIds);
+        }
+        if (UPDDharmaBalance* Dharma = GI->GetSubsystem<UPDDharmaBalance>())
+        {
+            Dharma->Balance = FMath::Clamp(Save->DharmaBalance, -100.f, 100.f);
+            Dharma->RecordedConsequences = Save->StoryDecisions;
+        }
+    }
+
     if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))
     {
-        Player->SetActorLocation(Save->PlayerLocation);
-        Player->SetActorRotation(Save->PlayerRotation);
+        if (!Save->PlayerLocation.IsNearlyZero())
+        {
+            Player->SetActorLocation(Save->PlayerLocation);
+            Player->SetActorRotation(Save->PlayerRotation);
+        }
         if (APDCharacter* Character = Cast<APDCharacter>(Player))
         {
+            Character->CurrentStoryChapter = CurrentChapter;
+            Character->SetPlayableCharacterIdentity(Save->PlayableCharacter, Save->RamaAppearanceStage);
             Character->Health = FMath::Clamp(Save->Health, 1.f, Character->MaxHealth);
             Character->Stamina = FMath::Clamp(Save->Stamina, 0.f, Character->MaxStamina);
+            Character->DivineEnergy = FMath::Clamp(Save->DivineEnergy, 0.f, Character->MaxDivineEnergy);
             Character->Level = FMath::Max(1, Save->Level);
             Character->HealingCharges = FMath::Clamp(Save->HealingCharges, 0, 10);
             Character->UnbankedResolveCurrency = FMath::Max(0, Save->UnbankedResolveCurrency);
             Character->RangedAmmo = FMath::Clamp(Save->RangedAmmo, 0, Character->MaxRangedAmmo);
             Character->ReserveRangedAmmo = FMath::Max(0, Save->ReserveRangedAmmo);
-            Character->MouseSensitivityX = FMath::Clamp(Save->MouseSensitivityX, .1f, 4.f);
-            Character->MouseSensitivityY = FMath::Clamp(Save->MouseSensitivityY, .1f, 4.f);
-            Character->AimSensitivity = FMath::Clamp(Save->AimSensitivity, .1f, 2.f);
-            Character->bInvertMouseX = Save->bInvertMouseX;
-            Character->bInvertMouseY = Save->bInvertMouseY;
+            if (!bNewGame)
+            {
+                Character->MouseSensitivityX = FMath::Clamp(Save->MouseSensitivityX, 0.1f, 4.f);
+                Character->MouseSensitivityY = FMath::Clamp(Save->MouseSensitivityY, 0.1f, 4.f);
+                Character->AimSensitivity = FMath::Clamp(Save->AimSensitivity, 0.1f, 2.f);
+                Character->bToggleAim = Save->bToggleAim;
+                Character->bInvertMouseX = Save->bInvertMouseX;
+                Character->bInvertMouseY = Save->bInvertMouseY;
+            }
+
+            if (Character->ProgressionComponent)
+            {
+                Character->ProgressionComponent->Level = FMath::Max(1, Save->Level);
+                Character->ProgressionComponent->Experience = FMath::Max(0, Save->Experience);
+                Character->ProgressionComponent->SkillPoints = FMath::Max(0, Save->SkillPoints);
+                Character->ProgressionComponent->RestoreUnlockedSkills(Save->UnlockedSkills);
+            }
+
             for (const TObjectPtr<UPDWeaponData>& Weapon : Character->WeaponLoadout)
             {
                 if (Weapon && Weapon->WeaponId.ToString() == Save->EquippedWeaponId)
@@ -74,10 +202,45 @@ bool APDGameMode::LoadPlayerProgress(const FString& SlotName)
             }
         }
     }
-    return true;
 }
 
 void APDGameMode::AdvanceChapter()
 {
-    CurrentChapter = FMath::Clamp(CurrentChapter + 1, 1, 5);
+    UGameInstance* GI = GetGameInstance();
+    auto* Campaign = GI ? GI->GetSubsystem<UPDCampaignSubsystem>() : nullptr;
+    if (!Campaign || !Campaign->CompleteCurrentChapter()) return;
+    ApplyChapter(Campaign);
+    SavePlayerProgress(AutoSaveSlotName);
+}
+
+void APDGameMode::ApplyChapter(const UPDCampaignSubsystem* Campaign)
+{
+    CurrentChapter = Campaign->CurrentChapterNumber;
+    if (APDCharacter* Character = Cast<APDCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
+    {
+        const auto Info = Campaign->GetChapterInfo(CurrentChapter);
+        Character->CurrentStoryChapter = CurrentChapter;
+        Character->SetPlayableCharacterIdentity(Info.LeadCharacter, Info.RamaStage);
+    }
+}
+
+bool APDGameMode::LaunchChapter(int32 ChapterNumber)
+{
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        if (UPDCampaignSubsystem* Campaign = GI->GetSubsystem<UPDCampaignSubsystem>())
+        {
+            if (!Campaign->SelectChapter(ChapterNumber)) return false;
+            ApplyChapter(Campaign);
+            return true;
+        }
+    }
+    return false;
+}
+
+void APDGameMode::RecordBossDefeated(const FString& BossId)
+{
+    if (BossId.IsEmpty()) return;
+    DefeatedBosses.AddUnique(BossId);
+    AutoSaveCheckpoint(FString::Printf(TEXT("BossDefeated_%s"), *BossId));
 }

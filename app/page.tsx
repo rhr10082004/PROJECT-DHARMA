@@ -50,9 +50,9 @@ export default function Home() {
   return (
     <main className={`startup startup--${stage}`}>
       {stage === "studio" && (
-        <div className="studio-intro" aria-label="PROJECT DHARMA studio introduction">
+        <div className="studio-intro" aria-label="The Ramayana studio introduction">
           <span>MYTHOLOGICAL ADVENTURE STUDIO</span>
-          <strong>PROJECT DHARMA</strong>
+          <strong>THE RAMAYANA</strong>
         </div>
       )}
 
@@ -61,7 +61,7 @@ export default function Home() {
           <Image
             className="startup-art"
             src="/assets/project-dharma-key-art.png"
-            alt="PROJECT DHARMA — THE RAMAYANA"
+            alt="Rama, Sita, Lakshmana, and Hanuman in a mythic Ramayana landscape"
             width={1365}
             height={768}
             priority
@@ -71,7 +71,7 @@ export default function Home() {
           {stage === "title" && (
             <section className="startup-title" aria-label="Game title screen">
               <p>THE JOURNEY OF RAMA</p>
-              <h1><span>PROJECT</span> DHARMA</h1>
+              <h1><span>THE</span> RAMAYANA</h1>
               <button type="button" onClick={() => setStage("menu")}>ENTER GAME</button>
               <small>PRESS ENTER TO BEGIN</small>
             </section>
@@ -82,8 +82,8 @@ export default function Home() {
       {stage === "menu" && (
         <section className="startup-menu" aria-label="Main menu">
           <div className="menu-brand">
-            <span>PROJECT</span>
-            <strong>DHARMA</strong>
+            <span>THE</span>
+            <strong>RAMAYANA</strong>
             <small>THE JOURNEY OF RAMA</small>
           </div>
           {panel === "none" && (
@@ -175,8 +175,8 @@ export default function Home() {
 
           {panel === "credits" && (
             <div className="startup-panel">
-              <div className="panel-heading"><p>PROJECT DHARMA</p><h2>Credits</h2></div>
-              <p className="panel-copy">Development and source implementation: PROJECT DHARMA contributor team.</p>
+              <div className="panel-heading"><p>THE RAMAYANA</p><h2>Credits</h2></div>
+              <p className="panel-copy">Development and source implementation: The Ramayana project team.</p>
               <p className="panel-copy">Campaign key art supplied by the project owner. Original asset provenance and licensing remain to be verified before commercial release.</p>
               <button className="panel-back" type="button" onClick={() => setPanel("none")}>Back</button>
             </div>

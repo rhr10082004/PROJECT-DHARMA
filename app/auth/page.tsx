@@ -15,7 +15,7 @@ export default function AuthPage(){
   };
   return <main className="landing" style={{padding:"8vw"}}><section className="hero" style={{margin:0,maxWidth:"520px"}}>
     <p className="eyebrow">Cloud profile</p><h1 style={{fontSize:"clamp(42px,7vw,84px)"}}>Sign <span>In</span></h1>
-    <p className="tagline">Use a passwordless email link. Project Dharma never collects or stores your password.</p>
+    <p className="tagline">Use a passwordless email link. The Ramayana never collects or stores your password.</p>
     <input aria-label="Email address" value={email} onChange={event=>setEmail(event.target.value)} type="email" required placeholder="Email" style={{width:"100%",padding:"14px",background:"#091816",border:"1px solid #4e675e",color:"#f5ead0"}}/>
     <div className="hero-actions"><button className="primary-action" type="button" onClick={sendLink}>Send secure link</button><Link className="secondary-action" href="/play">Play as guest</Link></div>
     {message&&<p className="tagline" style={{fontSize:"14px",color:"#e6c47a"}}>{message}</p>}

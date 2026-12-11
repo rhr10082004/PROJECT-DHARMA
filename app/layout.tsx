@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Project Dharma – The Path of Destiny",
-  description: "A story-driven mythic action RPG",
+  title: "The Ramayana – The Journey of Rama",
+  description: "A story-driven mythic action-adventure inspired by the Ramayana.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
