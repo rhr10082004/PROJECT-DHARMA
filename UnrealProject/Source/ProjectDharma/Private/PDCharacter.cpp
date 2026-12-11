@@ -100,7 +100,7 @@ void APDCharacter::Tick(float DeltaSeconds)
         Stamina = FMath::Min(MaxStamina, Stamina + 22.f * DeltaSeconds);
     }
 
-    if (bTargetLocked && IsValid(LockedTarget) && Controller)
+    if (bTargetLocked && IsValid(LockedTarget) && LockedTarget->EnemyHealth > 0.f && FVector::DistSquared(GetActorLocation(), LockedTarget->GetActorLocation()) < FMath::Square(3500.f) && Controller)
     {
         const FVector AimDirection = LockedTarget->GetActorLocation() - FollowCamera->GetComponentLocation();
         const FRotator Desired = AimDirection.Rotation();
@@ -306,7 +306,7 @@ void APDCharacter::ApplyDamage(float Damage)
 void APDCharacter::ApplyDamageFrom(AActor* Source, float Damage)
 {
     if (!GetWorld()) return;
-    if (CombatState == EPDCombatState::Dead) return;
+    if (CombatState == EPDCombatState::Dead || !FMath::IsFinite(Damage) || Damage <= 0.f) return;
     const float Now = GetWorld()->GetTimeSeconds();
     if (Now <= DodgeInvulnerabilityEnd)
         return;
@@ -324,6 +324,12 @@ void APDCharacter::ApplyDamageFrom(AActor* Source, float Damage)
         if (Stamina <= 0.f)
             Damage *= 2.f;
     }
+    GetWorldTimerManager().ClearTimer(AttackHitFrameTimerHandle);
+    GetWorldTimerManager().ClearTimer(DodgeTimerHandle);
+    bChargeAttackPending = false;
+    CurrentAttackChargeAlpha = 0.f;
+    StopAim();
+    SprintStopped();
     Health = FMath::Max(0.f, Health - Damage);
     if (Health <= 0.f)
     {
@@ -395,7 +401,10 @@ void APDCharacter::RespawnAtCheckpoint()
     Health = MaxHealth;
     Stamina = MaxStamina;
     HealingCharges = 3;
-    bAiming = false;
+    StopAim();
+    SprintStopped();
+    bChargeAttackPending = false;
+    CurrentAttackChargeAlpha = 0.f;
     bTargetLocked = false;
     LockedTarget = nullptr;
     CombatState = EPDCombatState::Idle;
@@ -558,7 +567,7 @@ void APDCharacter::FireRangedAttack(float ChargeAlpha)
 
 void APDCharacter::PerformMeleeHit(float DamageScale, float PoiseScale)
 {
-    if (!GetWorld()) return;
+    if (!GetWorld() || (CombatState != EPDCombatState::LightAttack && CombatState != EPDCombatState::HeavyAttack)) return;
     const float BaseDamage = EquippedWeapon ? EquippedWeapon->BaseDamage : 24.f;
     const float Reach = EquippedWeapon ? EquippedWeapon->Reach : MeleeTraceDistance;
     const FVector AttackDirection = bTargetLocked && IsValid(LockedTarget) ?
@@ -640,6 +649,8 @@ void APDCharacter::SwitchWeapon(int32 Direction)
     const int32 Count = WeaponLoadout.Num();
     const int32 NextIndex = (CurrentIndex + (Direction >= 0 ? 1 : -1) + Count) % Count;
     StopAim();
+    bChargeAttackPending = false;
+    CurrentAttackChargeAlpha = 0.f;
     EquippedWeapon = WeaponLoadout[NextIndex];
 }
 
