@@ -4,6 +4,14 @@ import { create } from "zustand";
 
 export type CameraMode = "third" | "first";
 
+const legacyQuestIds = new Set([
+  "awakening-1",
+  "emberwood-1",
+  "vanara-1",
+  "lanka-1",
+  "dharma-1",
+]);
+
 interface GameState {
   health: number;
   stamina: number;
@@ -22,12 +30,11 @@ interface GameState {
   knowledge: string[];
   relationships: Record<string, number>;
   position: [number, number, number];
-  weapon: "Sunsteel" | "Ash Bow";
+  weapon: "Bow" | "Sword";
   currentQuest: string;
   completedQuests: string[];
   bossPhase: 1 | 2 | 3;
   healingDraughts: number;
-  ending: "Guardian" | "Seeker" | "Unresolved";
   targetLocked: boolean;
   graphicsPreset: "Low" | "Medium" | "High" | "Ultra";
   masterVolume: number;
@@ -43,17 +50,17 @@ interface GameState {
   toggleMenu: () => void;
   setToast: (value: string) => void;
   nextChapter: () => void;
+  setChapter: (chapter: number) => void;
   defeatEnemy: () => void;
   makeDecision: (value: string) => void;
   discover: (value: string) => void;
-  setWeapon: (value: "Sunsteel" | "Ash Bow") => void;
+  setWeapon: (value: "Bow" | "Sword") => void;
   save: () => void;
   load: () => void;
   reset: () => void;
   completeQuest: (questId: string) => void;
   setBossPhase: (phase: 1 | 2 | 3) => void;
   useHealingDraught: () => void;
-  chooseEnding: (ending: "Guardian" | "Seeker" | "Unresolved") => void;
   toggleTargetLock: () => void;
   setGraphicsPreset: (preset: "Low" | "Medium" | "High" | "Ultra") => void;
   setAudioVolume: (type: "master" | "music" | "sfx", value: number) => void;
@@ -72,17 +79,16 @@ export const useGameStore = create<GameState>((set, get) => ({
   defeated: 0,
   toast: "",
   decisions: [],
-  inventory: ["Healing Draught", "Moonthread", "Quest Token"],
-  skills: ["Wayfarer's Step"],
+  inventory: ["Healing Draught", "Arrow Bundle", "Camp Supplies"],
+  skills: ["Steady Aim"],
   knowledge: [],
-  relationships: { Varada: 0, Soma: 0 },
+  relationships: { Sita: 0, Lakshmana: 0, Hanuman: 0 },
   position: [0, 0, 8],
-  weapon: "Sunsteel",
-  currentQuest: "awakening-1",
+  weapon: "Bow",
+  currentQuest: "rama-birth",
   completedQuests: [],
   bossPhase: 1,
   healingDraughts: 3,
-  ending: "Unresolved",
   targetLocked: false,
   graphicsPreset: "High",
   masterVolume: 80,
@@ -101,9 +107,13 @@ export const useGameStore = create<GameState>((set, get) => ({
   toggleMenu: () => set((state) => ({ menuOpen: !state.menuOpen })),
   setToast: (toast) => set({ toast }),
   nextChapter: () => set((state) => ({
-    chapter: Math.min(5, state.chapter + 1),
+    chapter: Math.min(10, state.chapter + 1),
     toast: "Chapter progress saved",
   })),
+  setChapter: (chapter) => set({
+    chapter: Math.min(10, Math.max(1, chapter)),
+    toast: `Chapter ${Math.min(10, Math.max(1, chapter))} selected`,
+  }),
   defeatEnemy: () => set((state) => ({
     defeated: state.defeated + 1,
     enemyHealth: 100,
@@ -111,12 +121,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   })),
   makeDecision: (value) => set((state) => ({
     decisions: [...state.decisions, value],
-    relationships: {
-      ...state.relationships,
-      Varada: state.relationships.Varada + (value.includes("shrine") ? 1 : -1),
-      Soma: state.relationships.Soma + (value.includes("hidden") ? 1 : 0),
-    },
-    toast: "A consequence takes root",
+    toast: "Optional choice recorded",
   })),
   discover: (value) => set((state) => ({
     knowledge: state.knowledge.includes(value)
@@ -142,7 +147,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       toast: "Healing restored",
     };
   }),
-  chooseEnding: (ending) => set({ ending, toast: `Ending path: ${ending}` }),
   toggleTargetLock: () => set((state) => ({
     targetLocked: !state.targetLocked,
     toast: state.targetLocked ? "Target lock released" : "Enemy target locked",
@@ -156,7 +160,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   save: () => {
     const state = get();
     const payload = {
-      version: 1,
+      version: 2,
       health: state.health,
       stamina: state.stamina,
       xp: state.xp,
@@ -175,7 +179,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       completedQuests: state.completedQuests,
       bossPhase: state.bossPhase,
       healingDraughts: state.healingDraughts,
-      ending: state.ending,
       targetLocked: state.targetLocked,
       graphicsPreset: state.graphicsPreset,
       masterVolume: state.masterVolume,
@@ -192,11 +195,33 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
     try {
-      const save = JSON.parse(raw) as Partial<GameState> & { version?: number };
-      if (save.version !== 1 || typeof save.health !== "number") {
+      const save = JSON.parse(raw) as Partial<GameState> & { version?: number; ending?: string };
+      if ((save.version !== 1 && save.version !== 2) || typeof save.health !== "number") {
         throw new Error("Invalid save");
       }
-      set({ ...save, toast: "Journey restored", menuOpen: false });
+      delete save.version;
+      delete save.ending;
+      const chapter = Number.isInteger(save.chapter)
+        ? Math.min(10, Math.max(1, save.chapter ?? 1))
+        : 1;
+      if (save.inventory) {
+        save.inventory = save.inventory.map((item) =>
+          item === "Moonthread" ? "Arrow Bundle" : item === "Quest Token" ? "Camp Supplies" : item
+        );
+      }
+      if (save.skills) {
+        save.skills = save.skills.map((skill) => skill === "Wayfarer's Step" ? "Steady Aim" : skill);
+      }
+      if (save.weapon !== "Bow" && save.weapon !== "Sword") save.weapon = "Bow";
+      set({
+        ...save,
+        chapter,
+        currentQuest: !save.currentQuest || legacyQuestIds.has(save.currentQuest)
+          ? "rama-birth"
+          : save.currentQuest,
+        toast: "Journey restored",
+        menuOpen: false,
+      });
     } catch {
       set({ toast: "Save rejected safely" });
     }
@@ -214,17 +239,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     defeated: 0,
     toast: "",
     decisions: [],
-    inventory: ["Healing Draught", "Moonthread", "Quest Token"],
-    skills: ["Wayfarer's Step"],
+    inventory: ["Healing Draught", "Arrow Bundle", "Camp Supplies"],
+    skills: ["Steady Aim"],
     knowledge: [],
-    relationships: { Varada: 0, Soma: 0 },
+    relationships: { Sita: 0, Lakshmana: 0, Hanuman: 0 },
     position: [0, 0, 8],
-    weapon: "Sunsteel",
-    currentQuest: "awakening-1",
+    weapon: "Bow",
+    currentQuest: "rama-birth",
     completedQuests: [],
     bossPhase: 1,
     healingDraughts: 3,
-    ending: "Unresolved",
     targetLocked: false,
     graphicsPreset: "High",
     masterVolume: 80,

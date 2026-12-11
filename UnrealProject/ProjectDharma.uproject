@@ -2,7 +2,7 @@
   "FileVersion": 3,
   "EngineAssociation": "5.9",
   "Category": "Games",
-  "Description": "Project Dharma - original Ramayana-inspired cinematic action RPG",
+  "Description": "RAMAYANA - a cinematic action adventure based on the Ramayana",
   "Modules": [
     {
       "Name": "ProjectDharma",

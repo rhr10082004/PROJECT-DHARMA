@@ -17,3 +17,10 @@
 ## Next exact task
 1. Resolve the Application Control block through the device's approved security workflow.
 2. Compile `ProjectDharmaEditor`, fix compiler/UHT errors, then launch the project.
+
+## RAMAYANA campaign update
+- The project display title is RAMAYANA; the `ProjectDharma` module and project filename are retained for compatibility.
+- Ten chapter identifiers have been added while retaining the old serialized enum values. These are identifiers only, not playable levels or completed story content.
+- The starter bow and sword have training names; the bow is equipped initially. Combat source changes guard delayed hits and dodge recovery and check line of sight. These changes are not compiled or play-tested.
+- A key-art image exists at `public/assets/project-dharma-key-art.png`; its provenance and identity as the requested original promotional artwork have not been verified. It has not been integrated into a native startup screen.
+- Build retry: UnrealBuildTool failed loading `Intermediate/Build/BuildRules/ProjectDharmaModuleRules.dll` with Application Control error `0x800711C7`. An authorized device policy change is required; no policy bypass was attempted.

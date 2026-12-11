@@ -6,11 +6,22 @@
 UENUM(BlueprintType)
 enum class EPDChapter : uint8
 {
-    ForgottenForest,
-    TempleOfKnowledge,
-    TrialOfCourage,
-    KingdomOfChoices,
-    PathOfDharma
+    // Keep these values in place: existing assets may serialize their numeric IDs.
+    ForgottenForest UMETA(Hidden),
+    TempleOfKnowledge UMETA(Hidden),
+    TrialOfCourage UMETA(Hidden),
+    KingdomOfChoices UMETA(Hidden),
+    PathOfDharma UMETA(Hidden),
+    BirthOfRama,
+    WarriorsJourney,
+    Swayamvara,
+    FourteenYearExile,
+    AbductionOfSita,
+    AllianceOfKishkindha,
+    SearchForSita,
+    BridgeToLanka,
+    GreatWarOfLanka,
+    ReturnOfRama
 };
 
 UCLASS(BlueprintType)

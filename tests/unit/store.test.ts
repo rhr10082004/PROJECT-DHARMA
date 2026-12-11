@@ -2,7 +2,10 @@
 import { useGameStore } from "../../game/store";
 
 describe("game progression", () => {
-  beforeEach(() => useGameStore.getState().reset());
+  beforeEach(() => {
+    localStorage.clear();
+    useGameStore.getState().reset();
+  });
 
   it("levels from earned experience", () => {
     useGameStore.getState().addXp(450);
@@ -22,8 +25,8 @@ describe("game progression", () => {
   });
 
   it("completes and tracks quests", () => {
-    useGameStore.getState().completeQuest("awakening-1");
-    expect(useGameStore.getState().completedQuests).toContain("awakening-1");
+    useGameStore.getState().completeQuest("rama-birth");
+    expect(useGameStore.getState().completedQuests).toContain("rama-birth");
   });
 
   it("uses healing draughts and recovers health", () => {
@@ -33,9 +36,35 @@ describe("game progression", () => {
     expect(useGameStore.getState().healingDraughts).toBe(2);
   });
 
-  it("records a final ending choice", () => {
-    useGameStore.getState().chooseEnding("Seeker");
-    expect(useGameStore.getState().ending).toBe("Seeker");
+  it("caps chapter progression at the tenth chapter", () => {
+    for (let chapter = 0; chapter < 11; chapter += 1) {
+      useGameStore.getState().nextChapter();
+    }
+    expect(useGameStore.getState().chapter).toBe(10);
+  });
+
+  it("selects chapters within the ten-chapter campaign", () => {
+    useGameStore.getState().setChapter(7);
+    expect(useGameStore.getState().chapter).toBe(7);
+    useGameStore.getState().setChapter(99);
+    expect(useGameStore.getState().chapter).toBe(10);
+  });
+
+  it("migrates version one saves without restoring the alternate ending", () => {
+    localStorage.setItem("project-dharma-save", JSON.stringify({
+      version: 1,
+      health: 72,
+      chapter: 8,
+      currentQuest: "awakening-1",
+      ending: "Seeker",
+    }));
+
+    useGameStore.getState().load();
+
+    expect(useGameStore.getState().health).toBe(72);
+    expect(useGameStore.getState().chapter).toBe(8);
+    expect(useGameStore.getState().currentQuest).toBe("rama-birth");
+    expect("ending" in useGameStore.getState()).toBe(false);
   });
 
   it("toggles target lock and graphics settings", () => {

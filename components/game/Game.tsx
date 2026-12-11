@@ -43,9 +43,7 @@ function Player() {
       if(e.code==="KeyL")store.toggleTargetLock();
       if(e.code==="KeyE"){
         if(playerPosition.distanceTo(new THREE.Vector3(6,0,-8))<4){
-          store.makeDecision("Spoke with Sage Varada");
-          store.discover("Varada's Forest Warning");
-          store.setToast("Sage Varada: “The amber road remembers every choice.”");
+          store.setToast("Character dialogue is not yet integrated.");
         }
       }
       if(e.code==="KeyQ"&&store.stamina>=20){store.setStamina(store.stamina-20);playerCombat.dodgeUntil=performance.now()+600}
@@ -140,7 +138,7 @@ function Enemy(){
         const damage=(heavy?38:24+comboBonus)+store.level*3;
         store.setEnemyHealth(store.enemyHealth-damage);
         if(store.enemyHealth-damage<=0){
-          store.defeatEnemy();store.addXp(120);store.completeQuest(quests[store.chapter-1]?.id??"awakening-1");store.nextChapter();
+          store.defeatEnemy();store.addXp(120);store.completeQuest(quests[store.chapter-1]?.id??"rama-birth");store.nextChapter();
           enemies.position.set(8+Math.random()*8,0,-5-Math.random()*10);
         }else{
           ai.current=heavy?"stagger":"pursuit";
@@ -258,8 +256,8 @@ function Sage(){
 
 function World(){
   const chapter=useGameStore((state)=>state.chapter);
-  const palettes=["#071513","#1d1710","#151b32","#28121b","#241b12"];
-  const fogColors=["#071513","#20170f","#151b32","#28121b","#241b12"];
+  const palettes=["#473322","#071a12","#593c2f","#101b14","#17150f","#12271d","#211e31","#11324b","#35151b","#433329"];
+  const fogColors=["#473322","#071a12","#593c2f","#101b14","#17150f","#12271d","#211e31","#11324b","#35151b","#433329"];
   const background=palettes[chapter-1]??palettes[0];
   const fogColor=fogColors[chapter-1]??fogColors[0];
   return <>
@@ -289,7 +287,6 @@ export default function Game(){
   const store=useGameStore();
   const {health,setToast,setHealth,setStamina}=store;
   const chapter=chapters[store.chapter-1];
-  const [challengeOpen,setChallengeOpen]=useState(false);
   const [accountOpen,setAccountOpen]=useState(false);
   const [introOpen,setIntroOpen]=useState(true);
   const [email,setEmail]=useState("");
@@ -310,7 +307,7 @@ export default function Game(){
   },[store.toast,setToast]);
   useEffect(()=>{
     if(health!==0)return;
-    setToast("You fell. The hermitage lantern restores you.");
+    setToast("You fell. The last checkpoint restores you.");
     const timer=window.setTimeout(()=>{
       setHealth(100);
       setStamina(100);
@@ -319,11 +316,6 @@ export default function Game(){
     },1200);
     return()=>window.clearTimeout(timer);
   },[health,setHealth,setStamina,setToast]);
-  const answerChallenge=(index:number)=>{
-    if(index===chapter.challenge.correct){store.addXp(75);store.discover(chapter.name);store.setToast(`Correct — ${chapter.challenge.lesson}`)}
-    else store.setToast(`Reflect and try again — ${chapter.challenge.lesson}`);
-    setChallengeOpen(false);
-  };
   const signInAndSync=async()=>{
     const supabase=getCloudClient();
     if(!supabase){setAccountMessage("Add Supabase public keys in Vercel to enable account sync. Your local save is still active.");return;}
@@ -343,19 +335,19 @@ export default function Game(){
     <div className="game-canvas"><Canvas shadows dpr={[1,1.5]} camera={{position:[6,5,10],fov:55}} gl={{antialias:true,toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.12,powerPreference:"high-performance"}}><Physics gravity={[0,-18,0]}><World/><Player/><Enemy/><Environment preset="forest"/></Physics></Canvas></div>
     {introOpen&&<div className="cinematic-intro" onClick={()=>setIntroOpen(false)}>
       <p>CHAPTER I</p>
-      <h1>THE FORGOTTEN FOREST</h1>
-      <span>Where the old paths remember</span>
+      <h1>{chapter.name.toUpperCase()}</h1>
+      <span>{chapter.chapterLine}</span>
     </div>}
     <div className="hud">
       <div className="status-bars">
-        <div className="bar-label"><strong>Arjun</strong><span>LV {store.level}</span></div>
+        <div className="bar-label"><strong>Prototype Hero</strong><span>LV {store.level}</span></div>
         <div className="bar"><div className="bar-fill health" style={{width:`${store.health}%`}}/></div>
         <div className="bar"><div className="bar-fill stamina" style={{width:`${store.stamina}%`}}/></div>
       </div>
       <button className="menu-toggle" onClick={store.toggleMenu}>Journey</button>
       <div className="quest-card"><small>Chapter {store.chapter} • Main objective</small><h3>{chapter.name}</h3><p>{chapter.objective}</p></div>
       {store.cameraMode==="first"&&<div className="crosshair"/>}
-      <div className="boss-bar"><strong>{chapter.enemy} • Phase {store.bossPhase}</strong><div className="bar"><div className="bar-fill health" style={{width:`${store.enemyHealth}%`}}/></div></div>
+      {chapter.encounter&&<div className="boss-bar"><strong>{chapter.encounter} • Phase {store.bossPhase}</strong><div className="bar"><div className="bar-fill health" style={{width:`${store.enemyHealth}%`}}/></div></div>}
       {store.targetLocked&&<div className="lock-label">TARGET LOCKED</div>}
       <div className="controls"><span>WASD Move</span><span>SHIFT Sprint</span><span>Q Dodge</span><span>F Guard/Parry</span><span>R Heal ({store.healingDraughts})</span><span>L Target</span><span>E Speak</span><span>Click Light</span><span>Right Heavy</span><span>C Camera</span><span>ESC Menu</span></div>
       {store.toast&&<div className="toast">{store.toast}</div>}
@@ -366,32 +358,23 @@ export default function Game(){
         <button onClick={store.save}>Save Journey<small>Local checkpoint</small></button>
         <button onClick={store.load}>Restore Save<small>Continue locally</small></button>
         <button onClick={()=>setAccountOpen(true)}>Account & Cloud Save<small>Sign in and sync progress</small></button>
-        <button onClick={()=>setChallengeOpen(true)}>Learning Challenge<small>Earn 75 XP • {chapter.region}</small></button>
         <button onClick={()=>store.setCameraMode(store.cameraMode==="third"?"first":"third")}>Switch Camera<small>Currently {store.cameraMode}-person</small></button>
         <button onClick={store.toggleTargetLock}>Target Lock<small>{store.targetLocked?"Locked":"Released"} • press L</small></button>
         {(["Low","Medium","High","Ultra"] as const).map(preset=><button key={preset} onClick={()=>store.setGraphicsPreset(preset)}>Graphics: {preset}<small>{store.graphicsPreset===preset?"Active":"Apply preset"}</small></button>)}
         <button onClick={()=>store.setAudioVolume("master",store.masterVolume>=100?60:100)}>Master Audio<small>{store.masterVolume}%</small></button>
         <button onClick={()=>store.setAudioVolume("music",store.musicVolume>=100?55:100)}>Music<small>{store.musicVolume}%</small></button>
         <button onClick={()=>store.setAudioVolume("sfx",store.sfxVolume>=100?75:100)}>Sound Effects<small>{store.sfxVolume}%</small></button>
-        <button onClick={()=>store.makeDecision("Protected the shrine")}>Protect the Shrine<small>Narrative choice</small></button>
-        <button onClick={()=>store.makeDecision("Sought the hidden witness")}>Seek Hidden Truth<small>Narrative choice</small></button>
-        <button onClick={()=>store.setWeapon(store.weapon==="Sunsteel"?"Ash Bow":"Sunsteel")}>Switch Weapon<small>Equipped: {store.weapon}</small></button>
+        <button onClick={()=>store.setWeapon(store.weapon==="Bow"?"Sword":"Bow")}>Switch Weapon<small>Equipped: {store.weapon}</small></button>
         {store.inventory.map(item=><button key={item} onClick={()=>store.discover(item)}>{item}<small>Inventory equipment or consumable</small></button>)}
         {store.skills.map(skill=><button key={skill}>{skill}<small>Learned skill • {store.level>=2?"Ready":"Requires level 2"}</small></button>)}
         {store.knowledge.map(entry=><button key={entry}>{entry}<small>Discovered lore</small></button>)}
-        <button onClick={()=>store.discover("The Dharma of Shelter")}>Read Nearby Tablet<small>Discover mythology knowledge</small></button>
-        <button onClick={()=>{store.makeDecision("Varada joined the crossing");}}>Speak with Varada<small>Trust {store.relationships.Varada}</small></button>
+        <button onClick={()=>store.discover("Ramayana traditions vary")}>Read Campaign Chronicle<small>Tradition note</small></button>
         <button onClick={()=>store.nextChapter()}>Advance Chapter<small>Only after completing the region objective</small></button>
         {quests.map(quest=><button key={quest.id} onClick={()=>store.completeQuest(quest.id)}><b>{quest.title}</b><small>{quest.region} • {store.completedQuests.includes(quest.id)?"Completed":quest.type}</small></button>)}
-        {store.chapter===5&&<>
-          <button onClick={()=>store.chooseEnding("Guardian")}>Choose the Guardian Ending<small>Preserve the realm through mercy</small></button>
-          <button onClick={()=>store.chooseEnding("Seeker")}>Choose the Seeker Ending<small>Reveal the hidden witness</small></button>
-        </>}
         {encyclopedia.map(entry=><button key={entry.name}><b>{entry.name}</b><small>{entry.category} • {entry.description}</small></button>)}
       </div>
       <button className="close-menu" onClick={store.toggleMenu}>Resume</button>
     </div></div>}
-    {challengeOpen&&<div className="modal"><div className="modal-card"><p className="eyebrow">Mythology field notes</p><h2>{chapter.name}</h2><p>{chapter.challenge.question}</p><div className="answer-list">{chapter.challenge.answers.map((answer:string,index:number)=><button key={answer} onClick={()=>answerChallenge(index)}>{answer}</button>)}</div><button className="text-button" onClick={()=>setChallengeOpen(false)}>Return to journey</button></div></div>}
     {accountOpen&&<div className="modal"><div className="modal-card"><p className="eyebrow">Keep your path</p><h2>Account & cloud saves</h2><p>Use a passwordless email link. Progress remains saved locally until cloud sync is configured.</p><input aria-label="Email address" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" type="email"/><button className="sync-button" onClick={signInAndSync}>Send sign-in link</button><button className="text-button" onClick={syncCurrentAccount}>Sync current account</button>{accountMessage&&<p className="account-message">{accountMessage}</p>}<button className="text-button" onClick={()=>setAccountOpen(false)}>Close</button></div></div>}
   </main>;
 }

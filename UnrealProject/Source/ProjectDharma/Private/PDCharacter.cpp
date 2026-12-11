@@ -36,9 +36,9 @@ APDCharacter::APDCharacter()
     GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
     GetCharacterMovement()->MaxWalkSpeed = 520.f;
 
-    UPDWeaponData* Sunsteel = NewObject<UPDWeaponData>(this, TEXT("StarterSunsteel"));
+    UPDWeaponData* Sunsteel = CreateDefaultSubobject<UPDWeaponData>(TEXT("StarterSunsteel"));
     Sunsteel->WeaponId = TEXT("sunsteel");
-    Sunsteel->DisplayName = FText::FromString(TEXT("Sunsteel"));
+    Sunsteel->DisplayName = FText::FromString(TEXT("Training Sword"));
     Sunsteel->WeaponClass = EPDWeaponClass::Sword;
     Sunsteel->BaseDamage = 28.f;
     Sunsteel->Reach = 185.f;
@@ -46,9 +46,9 @@ APDCharacter::APDCharacter()
     Sunsteel->StaminaCostHeavy = 24.f;
     WeaponLoadout.Add(Sunsteel);
 
-    UPDWeaponData* AshBow = NewObject<UPDWeaponData>(this, TEXT("StarterAshBow"));
+    UPDWeaponData* AshBow = CreateDefaultSubobject<UPDWeaponData>(TEXT("StarterAshBow"));
     AshBow->WeaponId = TEXT("ash_bow");
-    AshBow->DisplayName = FText::FromString(TEXT("Ash Bow"));
+    AshBow->DisplayName = FText::FromString(TEXT("Training Bow"));
     AshBow->WeaponClass = EPDWeaponClass::Bow;
     AshBow->BaseDamage = 36.f;
     AshBow->bSupportsAim = true;
@@ -56,7 +56,7 @@ APDCharacter::APDCharacter()
     AshBow->StaminaCostLight = 8.f;
     AshBow->ProjectileClass = APDProjectile::StaticClass();
     WeaponLoadout.Add(AshBow);
-    EquippedWeapon = Sunsteel;
+    EquippedWeapon = AshBow;
 }
 
 void APDCharacter::BeginPlay()
@@ -274,7 +274,7 @@ void APDCharacter::Dodge()
     DodgeInvulnerabilityEnd = GetWorld()->GetTimeSeconds() + .38f;
     const FVector DodgeDirection = LastMoveDirection.IsNearlyZero() ? GetActorForwardVector() : LastMoveDirection;
     LaunchCharacter(DodgeDirection * 650.f + FVector::UpVector * 90.f, true, true);
-    GetWorldTimerManager().SetTimer(DodgeTimerHandle, [this]() { CombatState = EPDCombatState::Idle; }, .55f, false);
+    GetWorldTimerManager().SetTimer(DodgeTimerHandle, [this]() { if (CombatState == EPDCombatState::Dodging) CombatState = EPDCombatState::Idle; }, .55f, false);
 }
 
 void APDCharacter::SwitchCamera()
@@ -526,7 +526,7 @@ void APDCharacter::FireRangedAttack(float ChargeAlpha)
     StaminaRecoveryAllowedAt = GetWorld()->GetTimeSeconds() + .8f;
     CombatState = EPDCombatState::LightAttack;
     const FVector AimPoint = GetAimPoint();
-    const FVector SpawnLocation = GetMesh() ? GetMesh()->GetSocketLocation(TEXT("WeaponSocket")) :
+    const FVector SpawnLocation = GetMesh() && GetMesh()->DoesSocketExist(TEXT("WeaponSocket")) ? GetMesh()->GetSocketLocation(TEXT("WeaponSocket")) :
         GetActorLocation() + GetActorForwardVector() * 60.f + FVector(0.f, 0.f, 50.f);
     const FRotator AimRotation = (AimPoint - SpawnLocation).Rotation();
     if (EquippedWeapon->ProjectileClass)
@@ -558,7 +558,7 @@ void APDCharacter::FireRangedAttack(float ChargeAlpha)
 
 void APDCharacter::PerformMeleeHit(float DamageScale, float PoiseScale)
 {
-    if (!GetWorld()) return;
+    if (!GetWorld() || (CombatState != EPDCombatState::LightAttack && CombatState != EPDCombatState::HeavyAttack)) return;
     const float BaseDamage = EquippedWeapon ? EquippedWeapon->BaseDamage : 24.f;
     const float Reach = EquippedWeapon ? EquippedWeapon->Reach : MeleeTraceDistance;
     const FVector AttackDirection = bTargetLocked && IsValid(LockedTarget) ?
@@ -575,6 +575,8 @@ void APDCharacter::PerformMeleeHit(float DamageScale, float PoiseScale)
         {
             APDAICharacter* Enemy = Cast<APDAICharacter>(Hit.GetActor());
             if (!Enemy || Damaged.Contains(Enemy)) continue;
+            FHitResult Obstruction;
+            if (GetWorld()->LineTraceSingleByChannel(Obstruction, Start, Enemy->GetActorLocation(), ECC_Visibility, Params) && Obstruction.GetActor() != Enemy) continue;
             Damaged.Add(Enemy);
             Enemy->ApplyEnemyDamage(BaseDamage * DamageScale + (Attributes ? Attributes->Strength : 0));
             if (PoiseScale > 1.f) Enemy->SetAIState(EPDAIState::Stagger);
