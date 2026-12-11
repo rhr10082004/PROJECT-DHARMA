@@ -6,7 +6,7 @@ const Game = dynamic(() => import("@/components/game/Game"), {
   loading: () => (
     <main className="game-loading" aria-live="polite">
       <p className="eyebrow">Preparing the path</p>
-      <h1>PROJECT <span>DHARMA</span></h1>
+      <h1>THE <span>RAMAYANA</span></h1>
       <p>Loading the world…</p>
     </main>
   ),

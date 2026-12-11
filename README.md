@@ -1,6 +1,6 @@
-# Project Dharma – The Path of Destiny
+# THE RAMAYANA — The Journey of Rama
 
-An original, browser-playable 3D action-adventure prototype inspired by Indian epic traditions.
+The browser preview is a gameplay prototype for THE RAMAYANA. The existing Unreal Engine project remains the intended native game workspace.
 The protagonist and world geography are fictional; fictional additions are not presented as canonical scripture.
 
 ## Run locally
