@@ -36,9 +36,9 @@ APDCharacter::APDCharacter()
     GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
     GetCharacterMovement()->MaxWalkSpeed = 520.f;
 
-    UPDWeaponData* Sunsteel = NewObject<UPDWeaponData>(this, TEXT("StarterSunsteel"));
+    UPDWeaponData* Sunsteel = CreateDefaultSubobject<UPDWeaponData>(TEXT("StarterSunsteel"));
     Sunsteel->WeaponId = TEXT("sunsteel");
-    Sunsteel->DisplayName = FText::FromString(TEXT("Sunsteel"));
+    Sunsteel->DisplayName = FText::FromString(TEXT("Training Sword"));
     Sunsteel->WeaponClass = EPDWeaponClass::Sword;
     Sunsteel->BaseDamage = 28.f;
     Sunsteel->Reach = 185.f;
@@ -46,9 +46,9 @@ APDCharacter::APDCharacter()
     Sunsteel->StaminaCostHeavy = 24.f;
     WeaponLoadout.Add(Sunsteel);
 
-    UPDWeaponData* AshBow = NewObject<UPDWeaponData>(this, TEXT("StarterAshBow"));
+    UPDWeaponData* AshBow = CreateDefaultSubobject<UPDWeaponData>(TEXT("StarterAshBow"));
     AshBow->WeaponId = TEXT("ash_bow");
-    AshBow->DisplayName = FText::FromString(TEXT("Ash Bow"));
+    AshBow->DisplayName = FText::FromString(TEXT("Training Bow"));
     AshBow->WeaponClass = EPDWeaponClass::Bow;
     AshBow->BaseDamage = 36.f;
     AshBow->bSupportsAim = true;
@@ -56,7 +56,7 @@ APDCharacter::APDCharacter()
     AshBow->StaminaCostLight = 8.f;
     AshBow->ProjectileClass = APDProjectile::StaticClass();
     WeaponLoadout.Add(AshBow);
-    EquippedWeapon = Sunsteel;
+    EquippedWeapon = AshBow;
 }
 
 void APDCharacter::BeginPlay()
