@@ -22,9 +22,11 @@ APDProjectile::APDProjectile()
 void APDProjectile::InitializeProjectile(APawn* InInstigator, float InDamage, float InSpeed)
 {
     SetInstigator(InInstigator);
+    Collision->IgnoreActorWhenMoving(InInstigator, true);
     Damage = InDamage;
     ProjectileMovement->InitialSpeed = InSpeed;
     ProjectileMovement->MaxSpeed = InSpeed;
+    ProjectileMovement->Velocity = GetActorForwardVector() * InSpeed;
 }
 
 void APDProjectile::OnProjectileHit(UPrimitiveComponent* HitComponent, AActor* OtherActor,

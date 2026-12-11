@@ -535,8 +535,10 @@ void APDCharacter::FireRangedAttack(float ChargeAlpha)
     StaminaRecoveryAllowedAt = GetWorld()->GetTimeSeconds() + .8f;
     CombatState = EPDCombatState::LightAttack;
     const FVector AimPoint = GetAimPoint();
-    const FVector SpawnLocation = GetMesh() ? GetMesh()->GetSocketLocation(TEXT("WeaponSocket")) :
-        GetActorLocation() + GetActorForwardVector() * 60.f + FVector(0.f, 0.f, 50.f);
+    const FName WeaponSocket(TEXT("WeaponSocket"));
+    const FVector SpawnLocation = GetMesh() && GetMesh()->DoesSocketExist(WeaponSocket)
+        ? GetMesh()->GetSocketLocation(WeaponSocket)
+        : GetActorLocation() + GetBaseAimRotation().Vector() * 75.f + FVector(0.f, 0.f, 50.f);
     const FRotator AimRotation = (AimPoint - SpawnLocation).Rotation();
     if (EquippedWeapon->ProjectileClass)
     {

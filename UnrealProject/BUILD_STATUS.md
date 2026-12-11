@@ -17,3 +17,30 @@
 ## Next exact task
 1. Resolve the Application Control block through the device's approved security workflow.
 2. Compile `ProjectDharmaEditor`, fix compiler/UHT errors, then launch the project.
+
+## Ayodhya training prototype
+
+From the repository root on Windows, run:
+
+```powershell
+.\UnrealProject\Scripts\Start-Training.ps1
+```
+
+The script builds the UE 5.9 editor target and launches a standalone training session.
+Use `-BuildOnly` to check compilation without launching, or `-EngineRoot` for a
+nonstandard installation. The practice arena is generated in the engine's Entry map
+from primitive meshes. Launching the project normally keeps the regular game mode.
+
+Smoke test in the training session:
+
+1. Move and aim with the mouse. Hold right mouse to aim, then hold and release left mouse
+   to fire. Check that arrows reduce the opponent's health.
+2. Switch to the training sword with the wheel and test a close-range hit and a dodge.
+   Wait for the opponent to close distance and confirm the attack warning precedes damage.
+3. Let the opponent defeat the player and confirm the player returns to the starting checkpoint.
+4. Press F5 while alive, move, and press F9. Check the saved player position and combat
+   resources. The practice slot persists the player state only. Relaunch to reset the opponent.
+5. Defeat the opponent and confirm the completion message appears.
+
+This prototype is authored in C++. Native compilation and the smoke test remain pending
+until the project can run on a UE 5.9 machine.
