@@ -33,10 +33,9 @@
 - Supabase live URL and public anonymous key
 - Vercel account or token
 - Original external character/world/audio assets
-- Epic Games account login
-- Unreal Engine 5 installation
 - Final licensed or original character, environment, animation and audio assets
+- Approved resolution for Windows Application Control blocking the Unreal build-rules assembly
 
 No FPS result or production deployment is claimed without live hardware and hosting verification.
 
-The Unreal Engine 5.9 download is in progress (last observed at 10%). Native C++ changes are not compiled or runtime-tested yet.
+Unreal Engine 5.9 is installed. The native editor build is currently blocked by Windows Application Control (0x800711C7); native C++ changes are not compiled or runtime-tested yet.
