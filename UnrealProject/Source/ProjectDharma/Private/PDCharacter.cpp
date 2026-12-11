@@ -234,7 +234,7 @@ void APDCharacter::LightAttack()
     GetWorldTimerManager().SetTimer(AttackHitFrameTimerHandle, [this]() { PerformMeleeHit(1.f, 1.f); }, .16f, false);
     GetWorldTimerManager().SetTimer(AttackRecoveryTimerHandle, [this]() {
         if (CombatState == EPDCombatState::LightAttack) CombatState = EPDCombatState::Idle;
-    }, EquippedWeapon ? .62f / EquippedWeapon->AttackSpeed : .62f, false);
+    }, EquippedWeapon ? .62f / FMath::Max(0.1f, EquippedWeapon->AttackSpeed) : .62f, false);
 }
 
 void APDCharacter::HeavyAttack()
@@ -252,7 +252,7 @@ void APDCharacter::HeavyAttack()
     }, .34f, false);
     GetWorldTimerManager().SetTimer(AttackRecoveryTimerHandle, [this]() {
         if (CombatState == EPDCombatState::HeavyAttack) CombatState = EPDCombatState::Idle;
-    }, EquippedWeapon ? 1.1f / EquippedWeapon->AttackSpeed : 1.1f, false);
+    }, EquippedWeapon ? 1.1f / FMath::Max(0.1f, EquippedWeapon->AttackSpeed) : 1.1f, false);
 }
 
 void APDCharacter::StartBlocking()
