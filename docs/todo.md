@@ -4,3 +4,9 @@
 - Author remaining chapters
 - Add third-party asset licensing
 - Measure browser performance on target hardware
+- Finish downloading and install Unreal Engine 5.9 from Epic Games Launcher
+- Set the .uproject EngineAssociation and compile the editor target
+- Integrate final licensed protagonist, enemy, boss, environment, animation and audio assets
+- Build all five Unreal campaign chapters and campaign transitions
+- Implement Unreal combat montages and animation notifies
+- Package and launch-test the Windows build

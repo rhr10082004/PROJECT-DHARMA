@@ -37,6 +37,9 @@ yarn-error.log*
 
 # vercel
 .vercel
+public/assets/characters/CesiumMan.glb
+public/assets/characters/Sage.glb
+public/assets/characters/Soldier.glb
 
 # typescript
 *.tsbuildinfo

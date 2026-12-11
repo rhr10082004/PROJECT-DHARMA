@@ -19,10 +19,24 @@
 - Optional passwordless Supabase account sync
 - Versioned player-position persistence and in-world restoration
 - Full unit, lint, build and browser smoke verification
+- Unreal Engine 5 project shell and C++ gameplay foundations
+- Character, dual-camera, combat-state, enemy-AI, boss-phase, save, quest, chapter, and checkpoint source classes
+- Mouse-and-keyboard input bindings, melee/ranged combat, parry/dodge windows, healing/reload actions, and saveable quest progression source
+- UE5 rendering, Nanite, Lumen, Virtual Shadow Map, TSR, and ray tracing configuration
+- Native Windows download status page
+- Unreal and Visual Studio build-status documentation
+- Hardcore attributes, weapon data, combat result, boss data, and Dharma-Adharma balance source foundations
+- Enemy windup, telegraph, attack timer, hit, and stagger state foundations
+- Character perfect-dodge, perfect-parry, healing-charge, recovery-currency, and weapon-specific stamina foundations
 
 ## External prerequisites
 - Supabase live URL and public anonymous key
 - Vercel account or token
 - Original external character/world/audio assets
+- Epic Games account login
+- Unreal Engine 5 installation
+- Final licensed or original character, environment, animation and audio assets
 
 No FPS result or production deployment is claimed without live hardware and hosting verification.
+
+The Unreal Engine 5.9 download is in progress (last observed at 10%). Native C++ changes are not compiled or runtime-tested yet.

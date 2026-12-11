@@ -1,10 +1,11 @@
 ﻿"use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Float, Stars } from "@react-three/drei";
+import { Environment, Float, Stars, useAnimations, useGLTF } from "@react-three/drei";
 import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { chapters, encyclopedia } from "@/content/chapters";
 import { quests } from "@/content/quests";
 import { useGameStore } from "@/game/store";
@@ -21,6 +22,10 @@ function Player() {
   const keys=useRef<Record<string,boolean>>({});
   const yaw=useRef(0);
   const positionSaveUntil=useRef(0);
+  const model=useGLTF("/assets/characters/Enemy.glb");
+  const modelScene=useMemo(()=>cloneSkeleton(model.scene),[model.scene]);
+  const animations=useAnimations(model.animations,ref);
+  const activeAction=useRef<THREE.AnimationAction|null>(null);
   const { camera }=useThree();
   const store=useGameStore();
   useEffect(()=>{
@@ -96,11 +101,16 @@ function Player() {
       camera.position.lerp(new THREE.Vector3(position.x,position.y+2,position.z),.25);
       camera.lookAt(position.x-Math.sin(yaw.current)*10,position.y+1.5,position.z-Math.cos(yaw.current)*10);
     }
+    const clipName=running?"Run":forward||side?"Walk":"Idle";
+    const next=animations.actions[clipName]??Object.values(animations.actions).find(Boolean)??null;
+    if(next&&next!==activeAction.current){
+      activeAction.current?.fadeOut(.18);
+      next.reset().fadeIn(.18).play();
+      activeAction.current=next;
+    }
   });
-  return <group ref={ref} position={[0,0,8]}>
-    <mesh castShadow position={[0,1.25,0]}><capsuleGeometry args={[.48,1.25,6,10]}/><meshStandardMaterial color="#bd8052" roughness={.7}/></mesh>
-    <mesh castShadow position={[0,2.45,0]}><sphereGeometry args={[.38,16,12]}/><meshStandardMaterial color="#d6a66f"/></mesh>
-    <mesh castShadow position={[.58,1.45,.02]} rotation={[.2,0,.2]}><boxGeometry args={[.12,.12,1.6]}/><meshStandardMaterial color="#d7d2bd" metalness={.8} roughness={.25}/></mesh>
+  return <group ref={ref} position={[0,0,8]} visible={store.cameraMode==="third"}>
+    <primitive object={modelScene} scale={1.55} position={[0,-.05,0]} />
   </group>;
 }
 
@@ -108,6 +118,10 @@ function Enemy(){
   const ref=useRef<THREE.Group>(null);
   const ai=useRef<"idle"|"pursuit"|"attack"|"stagger"|"death">("idle");
   const cooldown=useRef(0);
+  const model=useGLTF("/assets/characters/Enemy.glb");
+  const modelScene=useMemo(()=>cloneSkeleton(model.scene),[model.scene]);
+  const animations=useAnimations(model.animations,ref);
+  const activeAction=useRef<THREE.AnimationAction|null>(null);
   const store=useGameStore();
   useEffect(()=>{
     const attack=(event:Event)=>{
@@ -180,11 +194,65 @@ function Enemy(){
     }
     ref.current.position.y=Math.sin(t*2)*.08;
     if(ai.current==="death")ref.current.rotation.z+=delta*.8;
+    const enemyClip=ai.current==="pursuit"?"Walking":ai.current==="attack"?"Punch":"Idle";
+    const nextEnemy=animations.actions[enemyClip]??Object.values(animations.actions).find(Boolean)??null;
+    if(nextEnemy&&nextEnemy!==activeAction.current){
+      activeAction.current?.fadeOut(.18);
+      nextEnemy.reset().fadeIn(.18).play();
+      activeAction.current=nextEnemy;
+    }
   });
   return <group ref={ref} position={[0,0,-5]} data-player="enemy">
-    <mesh castShadow position={[0,1.15,0]}><boxGeometry args={[1.3,2.2,1]}/><meshStandardMaterial color="#2a2025" roughness={.55}/></mesh>
-    <mesh castShadow position={[0,2.55,0]}><sphereGeometry args={[.5,16,12]}/><meshStandardMaterial color="#a64736" emissive="#4a120d"/></mesh>
-    <mesh castShadow position={[0,1.25,.7]}><boxGeometry args={[2.4,.12,.12]}/><meshStandardMaterial color="#9da2a0" metalness={.9}/></mesh>
+    <primitive object={modelScene} scale={1} position={[0,-.08,0]} />
+  </group>;
+}
+
+function ForestTerrain(){
+  const geometry=useMemo(()=>{
+    const g=new THREE.PlaneGeometry(76,76,64,64);
+    g.rotateX(-Math.PI/2);
+    const positions=g.attributes.position;
+    const colors:number[]=[];
+    for(let i=0;i<positions.count;i++){
+      const x=positions.getX(i);
+      const z=positions.getZ(i);
+      const elevation=1.1*Math.sin(x*.18)*Math.cos(z*.14)+.48*Math.sin((x+z)*.31)+.12*Math.sin(x*.7-z*.4);
+      const forestClear=Math.max(0,1-Math.sqrt(x*x+(z-8)*(z-8))/18);
+      const y=elevation*.65*forestClear;
+      positions.setY(i,y);
+      const shade=new THREE.Color().lerpColors(new THREE.Color("#4a6441"),new THREE.Color("#1e3f32"),Math.max(0,Math.min(1,(y+1)/3)));
+      colors.push(shade.r,shade.g,shade.b);
+    }
+    g.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+    g.computeVertexNormals();
+    return g;
+  },[]);
+  return <RigidBody type="fixed" colliders={false}>
+    <CuboidCollider args={[38,.1,38]} position={[0,-.12,0]}/>
+    <mesh receiveShadow geometry={geometry}><meshStandardMaterial vertexColors roughness={.86} metalness={.04}/></mesh>
+  </RigidBody>;
+}
+
+function AncientTree({position,scale=1}: {position:[number,number,number];scale?:number}){
+  const crown=useMemo(()=>[
+    new THREE.Vector3(-.8,5.4,.2),
+    new THREE.Vector3(.1,6.2,.7),
+    new THREE.Vector3(.9,5.3,-.2),
+    new THREE.Vector3(.15,7,.1),
+  ],[]);
+  return <group position={position} scale={scale}>
+    <mesh castShadow position={[0,2.7,0]}><cylinderGeometry args={[.28,.55,5.4,10]}/><meshStandardMaterial color="#4b3322" roughness={1}/></mesh>
+    {crown.map((p,i)=><mesh key={i} castShadow position={p} scale={[1.5,1.15,1.35]}><icosahedronGeometry args={[1.25,2]}/><meshStandardMaterial color={i%2?"#1f4c38":"#315e43"} roughness={.92}/></mesh>)}
+  </group>;
+}
+
+function Sage(){
+  const sage=useGLTF("/assets/characters/Enemy.glb");
+  const scene=useMemo(()=>cloneSkeleton(sage.scene),[sage.scene]);
+  return <group position={[6,0,-8]}>
+    <primitive object={scene} scale={1.45} position={[0,0,0]} />
+    <pointLight position={[0,2.8,0]} intensity={1.4} distance={6} color="#ffc66d"/>
+    <mesh position={[0,3.35,0]}><sphereGeometry args={[.09,12,8]}/><meshBasicMaterial color="#ffd98a"/></mesh>
   </group>;
 }
 
@@ -197,35 +265,33 @@ function World(){
   return <>
     <color attach="background" args={[background]}/>
     <fog attach="fog" args={[fogColor,18,55]}/>
-    <hemisphereLight intensity={1.1} color="#ffdda0" groundColor="#172825"/>
-    <directionalLight castShadow position={[12,18,8]} intensity={2.2} color="#ffd28a" shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
-    <RigidBody type="fixed" colliders={false}>
-      <CuboidCollider args={[38,.1,38]} position={[0,-.1,0]}/>
-      <mesh receiveShadow rotation={[-Math.PI/2,0,0]}><circleGeometry args={[38,64]}/><meshStandardMaterial color="#1c3a30" roughness={.95}/></mesh>
-    </RigidBody>
-    {Array.from({length:18}).map((_,i)=>{
+    <hemisphereLight intensity={1.35} color="#e7c98f" groundColor="#183126"/>
+    <directionalLight castShadow position={[12,18,8]} intensity={3.1} color="#ffd59a" shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
+    <ForestTerrain/>
+    {Array.from({length:24}).map((_,i)=>{
       const a=i*2.399;const r=7+(i%6)*3.4;
-      return <group key={i} position={[Math.cos(a)*r,0,Math.sin(a)*r]}>
-        <mesh castShadow position={[0,2.2,0]}><cylinderGeometry args={[.22,.36,4.4,8]}/><meshStandardMaterial color="#4b2f20"/></mesh>
-        <mesh castShadow position={[0,5,0]}><coneGeometry args={[1.8,3.5,8]}/><meshStandardMaterial color={i%3?"#1d4c3d":"#285a43"}/></mesh>
-      </group>
+      return <AncientTree key={i} position={[Math.cos(a)*r,0,Math.sin(a)*r]} scale={.75+(i%4)*.12}/>
     })}
-    {Array.from({length:10}).map((_,i)=><mesh key={i} receiveShadow position={[Math.sin(i*3)*20,.08,Math.cos(i*2)*18]}><boxGeometry args={[3,.16,3]}/><meshStandardMaterial color="#6a5a45" roughness={.9}/></mesh>)}
-    <group position={[6,0,-8]}>
-      <mesh castShadow position={[0,1.1,0]}><capsuleGeometry args={[.42,1.6,6,10]}/><meshStandardMaterial color="#d0a15f" roughness={.8}/></mesh>
-      <mesh castShadow position={[0,2.25,0]}><sphereGeometry args={[.36,12,8]}/><meshStandardMaterial color="#b87948"/></mesh>
-      <pointLight position={[0,2.8,0]} intensity={1.2} distance={5} color="#ffc66d"/>
-      <mesh position={[0,3.35,0]}><sphereGeometry args={[.09,8,6]}/><meshBasicMaterial color="#ffd98a"/></mesh>
+    <Sage/>
+    <mesh receiveShadow position={[-18,.12,-10]} rotation={[-Math.PI/2,0,.18]}><planeGeometry args={[5,52,12,12]}/><meshPhysicalMaterial color="#497f82" roughness={.18} metalness={.08} transparent opacity={.78} transmission={.12}/></mesh>
+    {[-24,-18,-12,18,24].map((x,i)=><mesh key={x} castShadow position={[x,-1,-24-i*2]} rotation={[0,i*.18,0]}><coneGeometry args={[5+i%2,12,7]}/><meshStandardMaterial color="#31483c" roughness={1}/></mesh>)}
+    <group position={[-7,0,-14]}>
+      {[-2,2].map(x=><mesh key={x} castShadow position={[x,2.4,0]}><boxGeometry args={[.7,4.8,1.1]}/><meshStandardMaterial color="#77705a" roughness={.78}/></mesh>)}
+      <mesh castShadow position={[0,5.2,0]}><boxGeometry args={[5.8,.55,1.3]}/><meshStandardMaterial color="#888064" roughness={.72}/></mesh>
+      {[-1.8,-.9,0,.9,1.8].map(x=><mesh key={x} castShadow position={[x,5.55,.02]}><torusGeometry args={[.28,.07,6,12,Math.PI]}/><meshStandardMaterial color="#9a9275" roughness={.65}/></mesh>)}
     </group>
-    <Float speed={1.5} floatIntensity={.8}><mesh position={[-7,3,-12]}><torusKnotGeometry args={[1.2,.16,80,12]}/><meshStandardMaterial color="#e7b35e" emissive="#7c461c" emissiveIntensity={.5}/></mesh></Float>
-    <Stars radius={40} depth={20} count={800} factor={2} fade/>
+    <Float speed={1.5} floatIntensity={.8}><mesh position={[-7,4.8,-12]}><octahedronGeometry args={[.45,1]}/><meshStandardMaterial color="#f2c66a" emissive="#9a5a25" emissiveIntensity={1.8}/></mesh></Float>
+    <Stars radius={45} depth={25} count={500} factor={2} fade/>
   </>;
 }
 
 export default function Game(){
-  const store=useGameStore();const chapter=chapters[store.chapter-1];
+  const store=useGameStore();
+  const {health,setToast,setHealth,setStamina}=store;
+  const chapter=chapters[store.chapter-1];
   const [challengeOpen,setChallengeOpen]=useState(false);
   const [accountOpen,setAccountOpen]=useState(false);
+  const [introOpen,setIntroOpen]=useState(true);
   const [email,setEmail]=useState("");
   const [accountMessage,setAccountMessage]=useState("");
   useEffect(()=>{
@@ -233,18 +299,26 @@ export default function Game(){
     window.addEventListener("click",enter,{once:true});
     return()=>window.removeEventListener("click",enter);
   },[]);
-  useEffect(()=>{if(!store.toast)return;const id=setTimeout(()=>store.setToast(""),2400);return()=>clearTimeout(id)},[store.toast,store]);
   useEffect(()=>{
-    if(store.health!==0)return;
-    store.setToast("You fell. The hermitage lantern restores you.");
+    const timer=window.setTimeout(()=>setIntroOpen(false),5200);
+    return()=>window.clearTimeout(timer);
+  },[]);
+  useEffect(()=>{
+    if(!store.toast)return;
+    const id=setTimeout(()=>setToast(""),2400);
+    return()=>clearTimeout(id);
+  },[store.toast,setToast]);
+  useEffect(()=>{
+    if(health!==0)return;
+    setToast("You fell. The hermitage lantern restores you.");
     const timer=window.setTimeout(()=>{
-      store.setHealth(100);
-      store.setStamina(100);
+      setHealth(100);
+      setStamina(100);
       playerPosition.set(0,0,8);
-      store.setToast("Checkpoint restored");
+      setToast("Checkpoint restored");
     },1200);
     return()=>window.clearTimeout(timer);
-  },[store.health,store]);
+  },[health,setHealth,setStamina,setToast]);
   const answerChallenge=(index:number)=>{
     if(index===chapter.challenge.correct){store.addXp(75);store.discover(chapter.name);store.setToast(`Correct — ${chapter.challenge.lesson}`)}
     else store.setToast(`Reflect and try again — ${chapter.challenge.lesson}`);
@@ -266,7 +340,12 @@ export default function Game(){
     catch (error) { setAccountMessage(error instanceof Error ? error.message : "Sync failed. Please try again."); }
   };
   return <main className="game-shell">
-    <div className="game-canvas"><Canvas shadows dpr={[1,1.5]} camera={{position:[6,5,10],fov:55}}><Physics gravity={[0,-18,0]}><World/><Player/><Enemy/><Environment preset="forest"/></Physics></Canvas></div>
+    <div className="game-canvas"><Canvas shadows dpr={[1,1.5]} camera={{position:[6,5,10],fov:55}} gl={{antialias:true,toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.12,powerPreference:"high-performance"}}><Physics gravity={[0,-18,0]}><World/><Player/><Enemy/><Environment preset="forest"/></Physics></Canvas></div>
+    {introOpen&&<div className="cinematic-intro" onClick={()=>setIntroOpen(false)}>
+      <p>CHAPTER I</p>
+      <h1>THE FORGOTTEN FOREST</h1>
+      <span>Where the old paths remember</span>
+    </div>}
     <div className="hud">
       <div className="status-bars">
         <div className="bar-label"><strong>Arjun</strong><span>LV {store.level}</span></div>
