@@ -1,5 +1,6 @@
 $roots = @(
     "C:\Program Files\Epic Games",
+    (Join-Path $env:USERPROFILE "Epic Games"),
     "D:\Epic Games",
     "C:\Epic Games"
 )

@@ -1,15 +1,15 @@
-﻿"use client";
+"use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Float, Stars, useAnimations, useGLTF } from "@react-three/drei";
-import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
+import { Environment, Lightformer } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { chapters, encyclopedia } from "@/content/chapters";
 import { quests } from "@/content/quests";
 import { useGameStore } from "@/game/store";
 import { getCloudClient, syncProgress } from "@/lib/cloud-save";
+import Ayodhya from "./Ayodhya";
+import TrainingCharacter from "./TrainingCharacter";
 
 const playerPosition = new THREE.Vector3(0, 0, 8);
 const enemyPosition = new THREE.Vector3(0, 0, -5);
@@ -21,11 +21,9 @@ function Player() {
   const ref=useRef<THREE.Group>(null);
   const keys=useRef<Record<string,boolean>>({});
   const yaw=useRef(0);
+  const pitch=useRef(.2);
+  const cameraGoal=useMemo(()=>new THREE.Vector3(),[]);
   const positionSaveUntil=useRef(0);
-  const model=useGLTF("/assets/characters/Enemy.glb");
-  const modelScene=useMemo(()=>cloneSkeleton(model.scene),[model.scene]);
-  const animations=useAnimations(model.animations,ref);
-  const activeAction=useRef<THREE.AnimationAction|null>(null);
   const { camera }=useThree();
   const store=useGameStore();
   useEffect(()=>{
@@ -45,7 +43,7 @@ function Player() {
         if(playerPosition.distanceTo(new THREE.Vector3(6,0,-8))<4){
           store.makeDecision("Spoke with Sage Varada");
           store.discover("Varada's Forest Warning");
-          store.setToast("Sage Varada: “The amber road remembers every choice.”");
+          store.setToast("Instructor: “Watch your opponent’s footing before you commit.”");
         }
       }
       if(e.code==="KeyQ"&&store.stamina>=20){store.setStamina(store.stamina-20);playerCombat.dodgeUntil=performance.now()+600}
@@ -53,7 +51,11 @@ function Player() {
       if(e.code==="KeyR")store.useHealingDraught();
     };
     const up=(e:KeyboardEvent)=>{keys.current[e.code]=false;if(e.code==="KeyF")playerCombat.blocking=false};
-    const move=(e:MouseEvent)=>{if(document.pointerLockElement)yaw.current-=e.movementX*.002};
+    const move=(e:MouseEvent)=>{
+      if(!document.pointerLockElement||store.menuOpen)return;
+      yaw.current-=e.movementX*.002;
+      pitch.current=THREE.MathUtils.clamp(pitch.current+e.movementY*.0018,-.34,.79);
+    };
     const attack=(e:MouseEvent)=>{
       if(store.menuOpen)return;
       if(e.button===0)window.dispatchEvent(new CustomEvent("game:attack",{detail:{heavy:false}}));
@@ -94,23 +96,21 @@ function Player() {
         camera.position.lerp(new THREE.Vector3(position.x+offset.x,position.y+5,position.z+offset.z),.12);
         camera.lookAt(enemyPosition.x,enemyPosition.y+1.4,enemyPosition.z);
       }else{
-        camera.position.lerp(new THREE.Vector3(position.x+7*Math.sin(yaw.current),position.y+5,position.z+7*Math.cos(yaw.current)),.08);
-        camera.lookAt(position.x,position.y+1.4,position.z);
+        cameraGoal.set(
+          position.x+Math.sin(yaw.current)*5.4+Math.cos(yaw.current)*.85,
+          position.y+2.1+Math.sin(pitch.current)*4.8,
+          position.z+Math.cos(yaw.current)*5.4-Math.sin(yaw.current)*.85,
+        );
+        camera.position.lerp(cameraGoal,1-Math.exp(-9*delta));
+        camera.lookAt(position.x-Math.sin(yaw.current)*3,position.y+1.64,position.z-Math.cos(yaw.current)*3);
       }
     }else{
       camera.position.lerp(new THREE.Vector3(position.x,position.y+2,position.z),.25);
       camera.lookAt(position.x-Math.sin(yaw.current)*10,position.y+1.5,position.z-Math.cos(yaw.current)*10);
     }
-    const clipName=running?"Run":forward||side?"Walk":"Idle";
-    const next=animations.actions[clipName]??Object.values(animations.actions).find(Boolean)??null;
-    if(next&&next!==activeAction.current){
-      activeAction.current?.fadeOut(.18);
-      next.reset().fadeIn(.18).play();
-      activeAction.current=next;
-    }
   });
   return <group ref={ref} position={[0,0,8]} visible={store.cameraMode==="third"}>
-    <primitive object={modelScene} scale={1.55} position={[0,-.05,0]} />
+    <TrainingCharacter role="rama" />
   </group>;
 }
 
@@ -118,10 +118,6 @@ function Enemy(){
   const ref=useRef<THREE.Group>(null);
   const ai=useRef<"idle"|"pursuit"|"attack"|"stagger"|"death">("idle");
   const cooldown=useRef(0);
-  const model=useGLTF("/assets/characters/Enemy.glb");
-  const modelScene=useMemo(()=>cloneSkeleton(model.scene),[model.scene]);
-  const animations=useAnimations(model.animations,ref);
-  const activeAction=useRef<THREE.AnimationAction|null>(null);
   const store=useGameStore();
   useEffect(()=>{
     const attack=(event:Event)=>{
@@ -192,97 +188,18 @@ function Enemy(){
       ai.current="idle";
       ref.current.position.x+=Math.sin(t*.35)*delta*.12;
     }
-    ref.current.position.y=Math.sin(t*2)*.08;
+    ref.current.position.y=0;
     if(ai.current==="death")ref.current.rotation.z+=delta*.8;
-    const enemyClip=ai.current==="pursuit"?"Walking":ai.current==="attack"?"Punch":"Idle";
-    const nextEnemy=animations.actions[enemyClip]??Object.values(animations.actions).find(Boolean)??null;
-    if(nextEnemy&&nextEnemy!==activeAction.current){
-      activeAction.current?.fadeOut(.18);
-      nextEnemy.reset().fadeIn(.18).play();
-      activeAction.current=nextEnemy;
-    }
   });
   return <group ref={ref} position={[0,0,-5]} data-player="enemy">
-    <primitive object={modelScene} scale={1} position={[0,-.08,0]} />
+    <TrainingCharacter role="rival" />
   </group>;
 }
 
-function ForestTerrain(){
-  const geometry=useMemo(()=>{
-    const g=new THREE.PlaneGeometry(76,76,64,64);
-    g.rotateX(-Math.PI/2);
-    const positions=g.attributes.position;
-    const colors:number[]=[];
-    for(let i=0;i<positions.count;i++){
-      const x=positions.getX(i);
-      const z=positions.getZ(i);
-      const elevation=1.1*Math.sin(x*.18)*Math.cos(z*.14)+.48*Math.sin((x+z)*.31)+.12*Math.sin(x*.7-z*.4);
-      const forestClear=Math.max(0,1-Math.sqrt(x*x+(z-8)*(z-8))/18);
-      const y=elevation*.65*forestClear;
-      positions.setY(i,y);
-      const shade=new THREE.Color().lerpColors(new THREE.Color("#4a6441"),new THREE.Color("#1e3f32"),Math.max(0,Math.min(1,(y+1)/3)));
-      colors.push(shade.r,shade.g,shade.b);
-    }
-    g.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
-    g.computeVertexNormals();
-    return g;
-  },[]);
-  return <RigidBody type="fixed" colliders={false}>
-    <CuboidCollider args={[38,.1,38]} position={[0,-.12,0]}/>
-    <mesh receiveShadow geometry={geometry}><meshStandardMaterial vertexColors roughness={.86} metalness={.04}/></mesh>
-  </RigidBody>;
-}
-
-function AncientTree({position,scale=1}: {position:[number,number,number];scale?:number}){
-  const crown=useMemo(()=>[
-    new THREE.Vector3(-.8,5.4,.2),
-    new THREE.Vector3(.1,6.2,.7),
-    new THREE.Vector3(.9,5.3,-.2),
-    new THREE.Vector3(.15,7,.1),
-  ],[]);
-  return <group position={position} scale={scale}>
-    <mesh castShadow position={[0,2.7,0]}><cylinderGeometry args={[.28,.55,5.4,10]}/><meshStandardMaterial color="#4b3322" roughness={1}/></mesh>
-    {crown.map((p,i)=><mesh key={i} castShadow position={p} scale={[1.5,1.15,1.35]}><icosahedronGeometry args={[1.25,2]}/><meshStandardMaterial color={i%2?"#1f4c38":"#315e43"} roughness={.92}/></mesh>)}
+function Mentor(){
+  return <group position={[6,0,-8]} rotation={[0,-.45,0]}>
+    <TrainingCharacter role="mentor" />
   </group>;
-}
-
-function Sage(){
-  const sage=useGLTF("/assets/characters/Enemy.glb");
-  const scene=useMemo(()=>cloneSkeleton(sage.scene),[sage.scene]);
-  return <group position={[6,0,-8]}>
-    <primitive object={scene} scale={1.45} position={[0,0,0]} />
-    <pointLight position={[0,2.8,0]} intensity={1.4} distance={6} color="#ffc66d"/>
-    <mesh position={[0,3.35,0]}><sphereGeometry args={[.09,12,8]}/><meshBasicMaterial color="#ffd98a"/></mesh>
-  </group>;
-}
-
-function World(){
-  const chapter=useGameStore((state)=>state.chapter);
-  const palettes=["#071513","#1d1710","#151b32","#28121b","#241b12"];
-  const fogColors=["#071513","#20170f","#151b32","#28121b","#241b12"];
-  const background=palettes[chapter-1]??palettes[0];
-  const fogColor=fogColors[chapter-1]??fogColors[0];
-  return <>
-    <color attach="background" args={[background]}/>
-    <fog attach="fog" args={[fogColor,18,55]}/>
-    <hemisphereLight intensity={1.35} color="#e7c98f" groundColor="#183126"/>
-    <directionalLight castShadow position={[12,18,8]} intensity={3.1} color="#ffd59a" shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
-    <ForestTerrain/>
-    {Array.from({length:24}).map((_,i)=>{
-      const a=i*2.399;const r=7+(i%6)*3.4;
-      return <AncientTree key={i} position={[Math.cos(a)*r,0,Math.sin(a)*r]} scale={.75+(i%4)*.12}/>
-    })}
-    <Sage/>
-    <mesh receiveShadow position={[-18,.12,-10]} rotation={[-Math.PI/2,0,.18]}><planeGeometry args={[5,52,12,12]}/><meshPhysicalMaterial color="#497f82" roughness={.18} metalness={.08} transparent opacity={.78} transmission={.12}/></mesh>
-    {[-24,-18,-12,18,24].map((x,i)=><mesh key={x} castShadow position={[x,-1,-24-i*2]} rotation={[0,i*.18,0]}><coneGeometry args={[5+i%2,12,7]}/><meshStandardMaterial color="#31483c" roughness={1}/></mesh>)}
-    <group position={[-7,0,-14]}>
-      {[-2,2].map(x=><mesh key={x} castShadow position={[x,2.4,0]}><boxGeometry args={[.7,4.8,1.1]}/><meshStandardMaterial color="#77705a" roughness={.78}/></mesh>)}
-      <mesh castShadow position={[0,5.2,0]}><boxGeometry args={[5.8,.55,1.3]}/><meshStandardMaterial color="#888064" roughness={.72}/></mesh>
-      {[-1.8,-.9,0,.9,1.8].map(x=><mesh key={x} castShadow position={[x,5.55,.02]}><torusGeometry args={[.28,.07,6,12,Math.PI]}/><meshStandardMaterial color="#9a9275" roughness={.65}/></mesh>)}
-    </group>
-    <Float speed={1.5} floatIntensity={.8}><mesh position={[-7,4.8,-12]}><octahedronGeometry args={[.45,1]}/><meshStandardMaterial color="#f2c66a" emissive="#9a5a25" emissiveIntensity={1.8}/></mesh></Float>
-    <Stars radius={45} depth={25} count={500} factor={2} fade/>
-  </>;
 }
 
 export default function Game(){
@@ -340,22 +257,25 @@ export default function Game(){
     catch (error) { setAccountMessage(error instanceof Error ? error.message : "Sync failed. Please try again."); }
   };
   return <main className="game-shell">
-    <div className="game-canvas"><Canvas shadows dpr={[1,1.5]} camera={{position:[6,5,10],fov:55}} gl={{antialias:true,toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.12,powerPreference:"high-performance"}}><Physics gravity={[0,-18,0]}><World/><Player/><Enemy/><Environment preset="forest"/></Physics></Canvas></div>
+    <div className="game-canvas"><Canvas shadows dpr={[1,1.5]} camera={{position:[1,3.5,13],fov:52}} gl={{antialias:true,toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.12,powerPreference:"high-performance"}}><Ayodhya/><Mentor/><Player/><Enemy/><Environment resolution={64} environmentIntensity={.65}>
+      <Lightformer position={[4,5,-6]} target={[0,1,0]} scale={[8,5]} color="#ffe0b4" intensity={2} />
+      <Lightformer position={[-4,3,5]} target={[0,1,0]} scale={[12,7]} color="#c6d8f8" intensity={.85} />
+    </Environment></Canvas></div>
     {introOpen&&<div className="cinematic-intro" onClick={()=>setIntroOpen(false)}>
       <p>CHAPTER I</p>
-      <h1>THE FORGOTTEN FOREST</h1>
-      <span>Where the old paths remember</span>
+      <h1>AYODHYA</h1>
+      <span>Royal training courtyard</span>
     </div>}
     <div className="hud">
       <div className="status-bars">
-        <div className="bar-label"><strong>Arjun</strong><span>LV {store.level}</span></div>
+        <div className="bar-label"><strong>Rama</strong><span>LV {store.level}</span></div>
         <div className="bar"><div className="bar-fill health" style={{width:`${store.health}%`}}/></div>
         <div className="bar"><div className="bar-fill stamina" style={{width:`${store.stamina}%`}}/></div>
       </div>
       <button className="menu-toggle" onClick={store.toggleMenu}>Journey</button>
-      <div className="quest-card"><small>Chapter {store.chapter} • Main objective</small><h3>{chapter.name}</h3><p>{chapter.objective}</p></div>
+      <div className="quest-card"><small>Training encounter</small><h3>Royal training</h3><p>Meet your sparring partner in the courtyard.</p></div>
       {store.cameraMode==="first"&&<div className="crosshair"/>}
-      <div className="boss-bar"><strong>{chapter.enemy} • Phase {store.bossPhase}</strong><div className="bar"><div className="bar-fill health" style={{width:`${store.enemyHealth}%`}}/></div></div>
+      <div className="boss-bar"><strong>Sparring partner • Phase {store.bossPhase}</strong><div className="bar"><div className="bar-fill health" style={{width:`${store.enemyHealth}%`}}/></div></div>
       {store.targetLocked&&<div className="lock-label">TARGET LOCKED</div>}
       <div className="controls"><span>WASD Move</span><span>SHIFT Sprint</span><span>Q Dodge</span><span>F Guard/Parry</span><span>R Heal ({store.healingDraughts})</span><span>L Target</span><span>E Speak</span><span>Click Light</span><span>Right Heavy</span><span>C Camera</span><span>ESC Menu</span></div>
       {store.toast&&<div className="toast">{store.toast}</div>}

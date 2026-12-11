@@ -1,41 +1,70 @@
 # Development Status
 
-## Implemented
-- Next.js website and playable route
-- Procedural Three.js environment
-- Third-person and first-person cameras
-- Movement, sprint stamina, attack, enemy health and XP
-- Five chapter entries
-- Quest HUD, local save/load, narrative choices and encyclopedia UI
-- Zustand state, unit tests and production build
-- Enemy pursuit and attack state machine
-- Block, dodge, jump and weapon switching
-- Player dashboard, auth guest route and API health
-- Versioned local-save structure and Supabase SQL migration
-- Playwright browser smoke test
-- Quest completion and boss phase state
-- Healing, death checkpoints and three ending paths
-- Chapter-specific procedural region palettes
-- Optional passwordless Supabase account sync
-- Versioned player-position persistence and in-world restoration
-- Full unit, lint, build and browser smoke verification
-- Unreal Engine 5 project shell and C++ gameplay foundations
-- Character, dual-camera, combat-state, enemy-AI, boss-phase, save, quest, chapter, and checkpoint source classes
-- Mouse-and-keyboard input bindings, melee/ranged combat, parry/dodge windows, healing/reload actions, and saveable quest progression source
-- UE5 rendering, Nanite, Lumen, Virtual Shadow Map, TSR, and ray tracing configuration
-- Native Windows download status page
-- Unreal and Visual Studio build-status documentation
-- Hardcore attributes, weapon data, combat result, boss data, and Dharma-Adharma balance source foundations
-- Enemy windup, telegraph, attack timer, hit, and stagger state foundations
-- Character perfect-dodge, perfect-parry, healing-charge, recovery-currency, and weapon-specific stamina foundations
+## Repository audit (2026-12-11)
 
-## External prerequisites
-- Supabase live URL and public anonymous key
-- Vercel account or token
-- Original external character/world/audio assets
-- Final licensed or original character, environment, animation and audio assets
-- Approved resolution for Windows Application Control blocking the Unreal build-rules assembly
+The repository contains two distinct deliverables:
+- A Next.js / Three.js browser-playable prototype.
+- A separate Unreal Engine 5.9 C++ project under `UnrealProject/`.
 
-No FPS result or production deployment is claimed without live hardware and hosting verification.
+The browser prototype is not the native Unreal game. Do not present it as the finished PC game.
 
-Unreal Engine 5.9 is installed. The native editor build is currently blocked by Windows Application Control (0x800711C7); native C++ changes are not compiled or runtime-tested yet.
+## Implemented source foundations (not equivalent to a finished game)
+
+- Next.js website and browser-playable Three.js prototype.
+- Browser prototype systems listed in the existing project history: movement, cameras, combat-state logic, enemies, quests, chapter data, local saves, progression, and UI.
+- Unreal Engine 5.9 project descriptor and C++ module.
+- Unreal C++ source classes for player character, attributes, AI enemy, boss, projectile, quests, save data, weapon data, Dharma balance, game mode, and world subsystem.
+- Enhanced Input bindings and rendering configuration are authored in the Unreal project.
+
+These source foundations must not be marked as production-ready until compiled and tested in Unreal Editor and in a packaged build.
+
+## Verified environment information from prior project records
+
+- Unreal Engine 5.9 is recorded as installed at `C:\Users\himmp\Epic Games\UE_5.9`.
+- Visual Studio 2022 Build Tools are recorded as installed.
+- The native editor build is recorded as blocked by Windows Application Control when UnrealBuildTool loads its generated module rules assembly (error `0x800711C7`).
+- No successful native C++ compile, Unreal Editor launch, packaged Windows build, or packaged-game test is currently verified.
+- Final licensed/original character, environment, animation, audio, and cinematic assets are not yet recorded as acquired.
+
+## Product direction (authoritative)
+
+PROJECT DHARMA is a cinematic third-person mythological action-adventure RPG with original Indian mythological fantasy art direction. Use the user's five-character image as the character-art reference.
+
+Required major characters:
+1. The Warrior — Bearer of Dharma.
+2. The Sage — Keeper of Wisdom.
+3. The Princess — Light of Hope.
+4. The Mystic — Seeker of Truth.
+5. The Vanara — Strength of Devotion.
+
+Required campaign chapters:
+1. The Forgotten Forest.
+2. The Temple of Knowledge.
+3. The Trial of Courage.
+4. The Kingdom of Choices.
+5. The Path of Dharma.
+
+Hard requirements:
+- No puzzles of any kind: no puzzle rooms, puzzle gates, switch puzzles, symbol puzzles, or puzzle-based progression.
+- Third-person action combat, mouse-and-keyboard input, weapons, abilities, enemy AI, boss encounters, exploration, traversal, companions, narrative choices, and save/load.
+- The protagonist becomes meaningfully stronger through the campaign via new moves, abilities, weapon mastery, equipment, and attributes.
+- Visual references are not substitutes for actual rigged, animated 3D game characters.
+- The browser prototype must not be mistaken for the Unreal deliverable.
+
+## Current status
+
+- NOT STARTED: Native Unreal Editor compile and runtime verification.
+- BLOCKED: Native build until Windows Application Control issue is resolved through the device's approved security workflow.
+- NOT STARTED: Final 3D character, environment, animation, audio, and cinematic asset integration.
+- NOT STARTED: Full five-chapter native campaign implementation and verification.
+- NOT STARTED: Packaged Windows build and independent launch test.
+
+## Next production gate
+
+1. Resolve the Application Control block using the approved Windows security workflow; do not bypass device security.
+2. Compile the Unreal Editor target and fix all UnrealHeaderTool/compiler errors.
+3. Launch the project in Unreal Editor.
+4. Create a playable vertical slice for Chapter 1: real third-person character, camera, movement, combat, one enemy archetype, one boss, progression, save/load, and a real forest level.
+5. Validate that vertical slice in-editor and in a packaged Windows build before expanding to Chapters 2–5.
+
+Use status labels honestly: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED.

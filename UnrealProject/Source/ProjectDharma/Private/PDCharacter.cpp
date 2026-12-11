@@ -36,9 +36,9 @@ APDCharacter::APDCharacter()
     GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
     GetCharacterMovement()->MaxWalkSpeed = 520.f;
 
-    UPDWeaponData* Sunsteel = NewObject<UPDWeaponData>(this, TEXT("StarterSunsteel"));
+    UPDWeaponData* Sunsteel = CreateDefaultSubobject<UPDWeaponData>(TEXT("StarterSunsteel"));
     Sunsteel->WeaponId = TEXT("sunsteel");
-    Sunsteel->DisplayName = FText::FromString(TEXT("Sunsteel"));
+    Sunsteel->DisplayName = FText::FromString(TEXT("Training Sword"));
     Sunsteel->WeaponClass = EPDWeaponClass::Sword;
     Sunsteel->BaseDamage = 28.f;
     Sunsteel->Reach = 185.f;
@@ -46,9 +46,9 @@ APDCharacter::APDCharacter()
     Sunsteel->StaminaCostHeavy = 24.f;
     WeaponLoadout.Add(Sunsteel);
 
-    UPDWeaponData* AshBow = NewObject<UPDWeaponData>(this, TEXT("StarterAshBow"));
+    UPDWeaponData* AshBow = CreateDefaultSubobject<UPDWeaponData>(TEXT("StarterAshBow"));
     AshBow->WeaponId = TEXT("ash_bow");
-    AshBow->DisplayName = FText::FromString(TEXT("Ash Bow"));
+    AshBow->DisplayName = FText::FromString(TEXT("Training Bow"));
     AshBow->WeaponClass = EPDWeaponClass::Bow;
     AshBow->BaseDamage = 36.f;
     AshBow->bSupportsAim = true;
@@ -56,7 +56,7 @@ APDCharacter::APDCharacter()
     AshBow->StaminaCostLight = 8.f;
     AshBow->ProjectileClass = APDProjectile::StaticClass();
     WeaponLoadout.Add(AshBow);
-    EquippedWeapon = Sunsteel;
+    EquippedWeapon = AshBow;
 }
 
 void APDCharacter::BeginPlay()
@@ -100,7 +100,7 @@ void APDCharacter::Tick(float DeltaSeconds)
         Stamina = FMath::Min(MaxStamina, Stamina + 22.f * DeltaSeconds);
     }
 
-    if (bTargetLocked && IsValid(LockedTarget) && Controller)
+    if (bTargetLocked && IsValid(LockedTarget) && LockedTarget->EnemyHealth > 0.f && FVector::DistSquared(GetActorLocation(), LockedTarget->GetActorLocation()) < FMath::Square(3500.f) && Controller)
     {
         const FVector AimDirection = LockedTarget->GetActorLocation() - FollowCamera->GetComponentLocation();
         const FRotator Desired = AimDirection.Rotation();
@@ -234,7 +234,7 @@ void APDCharacter::LightAttack()
     GetWorldTimerManager().SetTimer(AttackHitFrameTimerHandle, [this]() { PerformMeleeHit(1.f, 1.f); }, .16f, false);
     GetWorldTimerManager().SetTimer(AttackRecoveryTimerHandle, [this]() {
         if (CombatState == EPDCombatState::LightAttack) CombatState = EPDCombatState::Idle;
-    }, EquippedWeapon ? .62f / EquippedWeapon->AttackSpeed : .62f, false);
+    }, EquippedWeapon ? .62f / FMath::Max(0.1f, EquippedWeapon->AttackSpeed) : .62f, false);
 }
 
 void APDCharacter::HeavyAttack()
@@ -252,7 +252,7 @@ void APDCharacter::HeavyAttack()
     }, .34f, false);
     GetWorldTimerManager().SetTimer(AttackRecoveryTimerHandle, [this]() {
         if (CombatState == EPDCombatState::HeavyAttack) CombatState = EPDCombatState::Idle;
-    }, EquippedWeapon ? 1.1f / EquippedWeapon->AttackSpeed : 1.1f, false);
+    }, EquippedWeapon ? 1.1f / FMath::Max(0.1f, EquippedWeapon->AttackSpeed) : 1.1f, false);
 }
 
 void APDCharacter::StartBlocking()
@@ -306,7 +306,7 @@ void APDCharacter::ApplyDamage(float Damage)
 void APDCharacter::ApplyDamageFrom(AActor* Source, float Damage)
 {
     if (!GetWorld()) return;
-    if (CombatState == EPDCombatState::Dead) return;
+    if (CombatState == EPDCombatState::Dead || !FMath::IsFinite(Damage) || Damage <= 0.f) return;
     const float Now = GetWorld()->GetTimeSeconds();
     if (Now <= DodgeInvulnerabilityEnd)
         return;
@@ -324,6 +324,12 @@ void APDCharacter::ApplyDamageFrom(AActor* Source, float Damage)
         if (Stamina <= 0.f)
             Damage *= 2.f;
     }
+    GetWorldTimerManager().ClearTimer(AttackHitFrameTimerHandle);
+    GetWorldTimerManager().ClearTimer(DodgeTimerHandle);
+    bChargeAttackPending = false;
+    CurrentAttackChargeAlpha = 0.f;
+    StopAim();
+    SprintStopped();
     Health = FMath::Max(0.f, Health - Damage);
     if (Health <= 0.f)
     {
@@ -395,7 +401,10 @@ void APDCharacter::RespawnAtCheckpoint()
     Health = MaxHealth;
     Stamina = MaxStamina;
     HealingCharges = 3;
-    bAiming = false;
+    StopAim();
+    SprintStopped();
+    bChargeAttackPending = false;
+    CurrentAttackChargeAlpha = 0.f;
     bTargetLocked = false;
     LockedTarget = nullptr;
     CombatState = EPDCombatState::Idle;
@@ -526,8 +535,10 @@ void APDCharacter::FireRangedAttack(float ChargeAlpha)
     StaminaRecoveryAllowedAt = GetWorld()->GetTimeSeconds() + .8f;
     CombatState = EPDCombatState::LightAttack;
     const FVector AimPoint = GetAimPoint();
-    const FVector SpawnLocation = GetMesh() ? GetMesh()->GetSocketLocation(TEXT("WeaponSocket")) :
-        GetActorLocation() + GetActorForwardVector() * 60.f + FVector(0.f, 0.f, 50.f);
+    const FName WeaponSocket(TEXT("WeaponSocket"));
+    const FVector SpawnLocation = GetMesh() && GetMesh()->DoesSocketExist(WeaponSocket)
+        ? GetMesh()->GetSocketLocation(WeaponSocket)
+        : GetActorLocation() + GetBaseAimRotation().Vector() * 75.f + FVector(0.f, 0.f, 50.f);
     const FRotator AimRotation = (AimPoint - SpawnLocation).Rotation();
     if (EquippedWeapon->ProjectileClass)
     {
@@ -558,7 +569,7 @@ void APDCharacter::FireRangedAttack(float ChargeAlpha)
 
 void APDCharacter::PerformMeleeHit(float DamageScale, float PoiseScale)
 {
-    if (!GetWorld()) return;
+    if (!GetWorld() || (CombatState != EPDCombatState::LightAttack && CombatState != EPDCombatState::HeavyAttack)) return;
     const float BaseDamage = EquippedWeapon ? EquippedWeapon->BaseDamage : 24.f;
     const float Reach = EquippedWeapon ? EquippedWeapon->Reach : MeleeTraceDistance;
     const FVector AttackDirection = bTargetLocked && IsValid(LockedTarget) ?
@@ -640,6 +651,8 @@ void APDCharacter::SwitchWeapon(int32 Direction)
     const int32 Count = WeaponLoadout.Num();
     const int32 NextIndex = (CurrentIndex + (Direction >= 0 ? 1 : -1) + Count) % Count;
     StopAim();
+    bChargeAttackPending = false;
+    CurrentAttackChargeAlpha = 0.f;
     EquippedWeapon = WeaponLoadout[NextIndex];
 }
 

@@ -27,24 +27,21 @@ void APDAICharacter::Tick(float DeltaSeconds)
         {
             bAttackTelegraphing = true;
             OnEnemyAttackTelegraph();
-            APawn* PlayerPawn = Player;
-            GetWorldTimerManager().SetTimerForNextTick([this, PlayerPawn]() {
-                if (!PlayerPawn || !IsValid(this) || AIState != EPDAIState::Attack || !bAttackTelegraphing) return;
-                if (GetWorld())
+            TWeakObjectPtr<APawn> Target(Player);
+            FTimerDelegate ResolveAttack = FTimerDelegate::CreateWeakLambda(this, [this, Target]()
+            {
+                bAttackTelegraphing = false;
+                if (AIState != EPDAIState::Attack || !Target.IsValid()) return;
+                if (FVector::Distance(GetActorLocation(), Target->GetActorLocation()) <= AttackRadius &&
+                    Controller && Controller->LineOfSightTo(Target.Get()))
                 {
-                    GetWorldTimerManager().SetTimer(AttackTimerHandle, [this, PlayerPawn]() {
-                        if (!IsValid(this) || AIState == EPDAIState::Death) return;
-                        bAttackTelegraphing = false;
-                        if (FVector::Distance(GetActorLocation(), PlayerPawn->GetActorLocation()) <= AttackRadius)
-                        {
-                            if (APDCharacter* PlayerCharacter = Cast<APDCharacter>(PlayerPawn))
-                                PlayerCharacter->ApplyDamageFrom(this, AttackDamage);
-                        }
-                        OnEnemyAttackResolved();
-                        NextAttackTime = GetWorld()->GetTimeSeconds() + 1.35f;
-                    }, AttackWindup, false);
+                    if (APDCharacter* PlayerCharacter = Cast<APDCharacter>(Target.Get()))
+                        PlayerCharacter->ApplyDamageFrom(this, AttackDamage);
                 }
+                NextAttackTime = GetWorld()->GetTimeSeconds() + 1.35f;
+                OnEnemyAttackResolved();
             });
+            GetWorldTimerManager().SetTimer(AttackTimerHandle, ResolveAttack, FMath::Max(.05f, AttackWindup), false);
         }
     }
     else if (Distance <= DetectionRadius)
@@ -58,6 +55,11 @@ void APDAICharacter::SetAIState(EPDAIState State)
     if (AIState == EPDAIState::Death) return;
     if (AIState == State) return;
     AIState = State;
+    if (State != EPDAIState::Attack)
+    {
+        GetWorldTimerManager().ClearTimer(AttackTimerHandle);
+        bAttackTelegraphing = false;
+    }
     if (State == EPDAIState::Stagger)
     {
         StaggerRecoveryTime = GetWorld() ? GetWorld()->GetTimeSeconds() + .6f : 0.f;
@@ -75,13 +77,14 @@ void APDAICharacter::SetAIState(EPDAIState State)
     {
         if (State == EPDAIState::Pursuit)
             Controller->MoveToActor(UGameplayStatics::GetPlayerPawn(this, 0), 140.f);
-        if (State == EPDAIState::Attack)
+        if (State != EPDAIState::Pursuit && State != EPDAIState::Patrol)
             Controller->StopMovement();
     }
 }
 
 void APDAICharacter::ApplyEnemyDamage_Implementation(float Damage)
 {
+    if (AIState == EPDAIState::Death || !FMath::IsFinite(Damage) || Damage <= 0.f) return;
     EnemyHealth = FMath::Max(0.f, EnemyHealth - Damage);
     if (EnemyHealth <= 0.f)
         SetAIState(EPDAIState::Death);
