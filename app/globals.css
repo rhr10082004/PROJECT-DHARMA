@@ -63,3 +63,25 @@ body { font-family:var(--font-geist-sans), Arial, sans-serif; overflow-x:hidden;
 .cinematic-intro span { margin-top:18px; color:#d8cfb2; font-family:Georgia,serif; font-size:clamp(14px,2vw,22px); font-style:italic; }
 @keyframes intro-fade { 0%,12% { opacity:1 } 78%,100% { opacity:0; visibility:hidden } }
 @media(max-width:700px){ .chapter-strip{grid-template-columns:repeat(3,1fr)} .chapter-strip div:nth-child(n+4){display:none}.hero{margin-left:7vw}.tagline{font-size:16px}.hero-actions{flex-direction:column;width:max-content}.quest-card{top:18px;right:18px;width:220px}.status-bars{top:18px;left:18px}.menu-grid{grid-template-columns:1fr}.controls{display:none}.boss-bar{bottom:20px}}
+
+.dharma-cover {
+  min-height: 100svh;
+  display: grid;
+  place-items: end center;
+  background: #160d08 url('/assets/dharma/key-art.webp') center 46% / cover no-repeat;
+}
+.dharma-cover::before {
+  opacity: 1;
+  background: linear-gradient(180deg, transparent 65%, rgba(16,9,5,.96));
+  pointer-events: none;
+}
+.cover-actions {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: 0 16px clamp(26px, 5vh, 60px);
+}
+@media (max-aspect-ratio: 1/1) {
+  .dharma-cover { background-size: 100% auto; background-position: center 43%; }
+}
