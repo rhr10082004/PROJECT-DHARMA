@@ -85,6 +85,9 @@ export function StoryPanel(){
   return <section className="story-task">
     <small>{s.chapter} / 10 &nbsp; {chapters[s.chapter-1].name}</small>
     <strong>{b.title}</strong><span>{hint}</span>
+    {!isDuel(b)&&b.act!=="archery"&&<button type="button" className="walk-to" onClick={()=>window.dispatchEvent(new Event("game:guide"))}>
+      {distance<=2.75&&b.act!=="jump"?"Interact":"Follow the path"} · G
+    </button>}
     {isDuel(b)&&<progress max={100} value={s.enemyHealth}/>}
   </section>;
 }

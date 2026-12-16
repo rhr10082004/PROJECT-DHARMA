@@ -69,7 +69,8 @@ function makeRig(role:Role,weave:THREE.Texture){
   const skin=vanara?"#ad6944":elder?"#a86240":hero?"#bb7047":"#8b4934";
   const hair=elder?"#d4c7b6":"#20151a";
   const cloth=role==="king"?"#762237":role==="brother"?"#406447":vanara?"#be461a":hero?"#17445b":elder?"#db6723":"#762237";
-  const trim=hero?"#d97c1e":elder?"#ffca70":"#323048";
+  const prince=hero||role==="brother";
+  const trim=hero?"#e48a25":role==="brother"?"#d8993d":elder?"#ffca70":"#323048";
   const gold="#e9aa45";
   const root=new THREE.Group();
   const shade=new THREE.PlaneGeometry(1.05,.66,18,14);
@@ -202,16 +203,22 @@ function makeRig(role:Role,weave:THREE.Texture){
       shape(elbow,skin,-s*.008,-.342,finger*.024-.027,.038,.03,.014);
     shape(elbow,skin,-s*.04,-.29,.048,.021,.047,.026);
     const leg=joint(hips,s*.112,0);
-    shape(leg,cloth,0,0,0,1,1,1.18,garment([
+    shape(leg,prince?trim:cloth,0,0,0,1,1,1.18,garment([
       [0,-.431],[.086,-.421],[.101,-.37],[.119,-.34],[.126,-.246],[.116,-.14],[.102,0],[0,.039]
     ],12));
-    band(leg,trim,-.391,.099,.065,.108);
+    band(leg,prince?gold:trim,-.391,.106,.04,.12);
     const knee=joint(leg,0,-.442);
     shape(knee,skin,0,-.183,0,.077,.239,.082);
-    band(knee,"#55322b",-.305,.084,.221,.087);
-    band(knee,gold,-.206,.087,.026,.09);
+    if(prince){
+      shape(knee,trim,0,0,0,1,1,1.15,garment([[.063,-.32],[.099,-.28],[.124,-.17],[.125,-.06],[.103,.07]],14));
+      band(knee,gold,-.314,.078,.023,.09);
+    }else{
+      band(knee,"#55322b",-.305,.084,.221,.087);
+      band(knee,gold,-.206,.087,.026,.09);
+    }
     const foot=joint(knee,0,-.437);
-    shape(foot,"#412824",0,0,.056,.079,.068,.147);
+    shape(foot,prince?skin:"#412824",0,0,.056,.079,.068,.147);
+    if(prince)shape(foot,"#7a3d1e",0,.024,.096,.082,.043,.041);
     shape(foot,"#231b19",0,-.044,.057,.083,.027,.154);
     return {s,arm,elbow,leg,knee,foot};
   });
@@ -227,10 +234,14 @@ function makeRig(role:Role,weave:THREE.Texture){
     raised=THREE.MathUtils.damp(raised,hold?1:0,hold?12:6,dt);
     pull=THREE.MathUtils.damp(pull,drawing?THREE.MathUtils.smoothstep(m.draw,.13,.95):Number(m.follow>0),14,dt);
     m.follow=Math.max(0,m.follow-dt);
-    const act=state.line>=0?currentBeat(state.chapter,state.storyStep,state.decisions)?.act:null;
+    const scene=state.line>=0?currentBeat(state.chapter,state.storyStep,state.decisions):null;
+    const act=scene?.act;
+    const speaker=state.line===1&&scene?.reply?.includes(": ")?scene.reply.split(": ")[0]:scene?.speaker;
+    const speaking=role==="king"?speaker==="Dasharatha"||speaker==="Janaka":
+      role==="sage"?speaker==="Vishwamitra":role==="brother"?speaker==="Lakshmana":false;
     const player=hero||vanara;
     bow+=(Number(player&&(act==="offer"||act==="light"||act==="take"))-bow)*blend;
-    reach+=(Number(player?(act==="take"||act==="light"):act==="talk")-reach)*blend;
+    reach+=((player?Number(act==="take"||act==="light"):speaking?.36+.15*Math.sin(time*3):0)-reach)*blend;
     monkeyTail.rotation.y=.28*Math.sin(time*2)+pace*.31;
     pace+=(m.speed-pace)*blend;
     guard+=(Number(m.guard)-guard)*blend;
@@ -255,7 +266,7 @@ function makeRig(role:Role,weave:THREE.Texture){
     for(const {s,arm,elbow,leg,knee,foot} of limbs){
       const step=s*Math.sin(phase)*pace;
       const punch=m.side===s?strike:0;
-      const wave=elder&&s===1?.5+.5*Math.sin(time*1.6):0;
+      const wave=elder&&speaking&&s===1?.22+.2*Math.sin(time*1.6):0;
       leg.rotation.x=m.air?(s===1?-1.1:.25):step*.56-.16-.62*dodge-.25*guard;
       leg.rotation.z=s*(.085+.13*guard);
       knee.rotation.x=.28+Math.max(0,s*Math.cos(phase))*weight*.76+1.05*dodge+.44*guard+(m.air?.7:0);

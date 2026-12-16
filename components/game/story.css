@@ -17,3 +17,10 @@
 .arrival .prologue { max-width:38em; margin:0 0 24px; font:clamp(17px,2vw,23px)/1.45 Georgia,serif; letter-spacing:0; text-transform:none; color:#fff6de; }
 .hud:not(.show-help) .equipment { display:none; }
 .hud .crosshair { border-color:#ffe0a1; box-shadow:0 0 6px #54310a; }
+.story-task .walk-to { pointer-events:auto; cursor:pointer; padding:8px 13px; margin-top:4px; background:#ffdb96; color:#311c0b; border:0; font:650 13px system-ui; }
+.story-task .walk-to:hover,.story-task .walk-to:focus-visible { background:#fff3ce; }
+.game-shell .arrival { background:linear-gradient(90deg,#170b06d9,transparent 78%),linear-gradient(0deg,#1d0f0990,transparent 70%); }
+.game-shell .arrival .prologue { max-width:29em; }
+.game-shell .arrival button:first-of-type { background:#ffde9f; color:#39210d; font-weight:bold; }
+.game-shell .arrival button:first-of-type:hover { background:#fff2cc; }
+@media(max-height:550px){.game-shell .arrival { padding:5vh 6vw; }.game-shell .arrival h1 { font-size:44px; }.game-shell .arrival .prologue { font-size:16px; margin-bottom:12px; }}

@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import { Horizon } from "./Horizon";
 import { useSoundscape } from "./soundscape";
-import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
+import { RoyalCourt } from "./RoyalCourt";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Human, motion } from "./Human";
@@ -62,6 +62,7 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
   const keys=useRef<Record<string,boolean>>({});
   const yaw=useRef(0);
   const positionSaveUntil=useRef(0);
+  const walkingTo=useRef("");
   const pose=useRef(motion());
   const setDraw=useCallback((power:number)=>{pose.current.draw=power;},[]);
   const releasePose=useCallback(()=>{
@@ -77,6 +78,13 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
     playerPosition.set(...store.position);
   },[store.position]);
   useEffect(()=>{
+    const guide=()=>{
+      const beat=currentBeat(store.chapter,store.storyStep,store.decisions);
+      if(!beat||isDuel(beat)||beat.act==="archery"||store.menuOpen||store.line>=0||opening||store.storyFinished)return;
+      const destination=store.chapter+"-"+store.storyStep;
+      walkingTo.current=walkingTo.current===destination?"":destination;
+    };
+    window.addEventListener("game:guide",guide);
     const down=(e:KeyboardEvent)=>{
       if(e.repeat || (store.menuOpen && e.code!=="Escape"))return;
       if(opening)finish();
@@ -87,6 +95,8 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
         return;
       }
       keys.current[e.code]=true;
+      if(e.code==="KeyG")guide();
+      if(["KeyW","KeyS","KeyA","KeyD","KeyQ","KeyE","Escape"].includes(e.code))walkingTo.current="";
       if(e.code==="KeyC"){store.setCameraMode(store.cameraMode==="third"?"first":"third")}
       if(e.code==="Escape")store.toggleMenu();
       if(e.code==="KeyF")playerCombat.blocking=true;
@@ -127,7 +137,7 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
     const context=(e:MouseEvent)=>e.preventDefault();
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",move);window.addEventListener("mousedown",attack);
     window.addEventListener("contextmenu",context);
-    return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",move);window.removeEventListener("mousedown",attack);window.removeEventListener("contextmenu",context)};
+    return()=>{window.removeEventListener("game:guide",guide);window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",move);window.removeEventListener("mousedown",attack);window.removeEventListener("contextmenu",context)};
   },[store,opening,finish]);
   useFrame((_,delta)=>{
     if(!ref.current||store.menuOpen)return;
@@ -139,8 +149,8 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
       if(entering&&glide.current===null)glide.current=performance.now();
       const t=glide.current===null?0:Math.min(1,(performance.now()-glide.current)/3800);
       const ease=t*t*(3-2*t);
-      camera.position.set(-2.8+4*ease,11.6-9.75*ease,5+7.4*ease);
-      camera.lookAt(0,10.1-8.77*ease,-18+26*ease);
+      camera.position.set(-6+7.2*ease,8.6-6.75*ease,12+.4*ease);
+      camera.lookAt(0,4.6-3.27*ease,-18+26*ease);
       if(t===1)finish();
       return;
     }
@@ -156,12 +166,30 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
       const angle=Math.atan2(b.x-p.x,b.z-p.z);
       ref.current.rotation.y=angle;
       const focus=isDuel(b)?enemyPosition:new THREE.Vector3(b.x,0,b.z);
-      camera.position.lerp(new THREE.Vector3(p.x+3.1,p.y+1.65,p.z+1.4),.14);
+      const side=angle-Math.PI*.65;
+      const eye=new THREE.Vector3(p.x+3.35*Math.sin(side),p.y+1.6,p.z+3.35*Math.cos(side));
+      camera.position.lerp(eye,1-Math.exp(-7*delta));
       camera.lookAt((p.x+focus.x)/2,1,(p.z+focus.z)/2);
       return;
     }
-    const forward=(keys.current.KeyW?1:0)-(keys.current.KeyS?1:0);
+    const objective=currentBeat(store.chapter,store.storyStep,store.decisions)!;
+    let forward=(keys.current.KeyW?1:0)-(keys.current.KeyS?1:0);
     const side=(keys.current.KeyD?1:0)-(keys.current.KeyA?1:0);
+    if(walkingTo.current===store.chapter+"-"+store.storyStep){
+      const p=ref.current.position;
+      const x=objective.x-p.x,z=objective.z-p.z;
+      const turn=Math.atan2(-x,-z)-yaw.current;
+      const angle=Math.atan2(Math.sin(turn),Math.cos(turn));
+      yaw.current+=angle*(1-Math.exp(-12*delta));
+      if(Math.hypot(x,z)<1.9){
+        walkingTo.current="";
+        if(objective.act!=="jump"){
+          store.setPosition([p.x,p.y,p.z]);
+          store.trigger(objective.act,p.x,p.z);
+          return;
+        }
+      }else if(Math.abs(angle)<.28)forward=1;
+    }
     const running=keys.current.ShiftLeft&&forward>0&&store.stamina>0;
     const dodging=playerCombat.dodgeUntil>performance.now();
     delta=Math.min(delta,.08);
@@ -169,15 +197,18 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
     const travel=dodging&&!side&&!forward?-1:forward;
     const dx=(-Math.sin(yaw.current)*travel+Math.cos(yaw.current)*side)*speed;
     const dz=(-Math.cos(yaw.current)*travel-Math.sin(yaw.current)*side)*speed;
-    ref.current.position.x=THREE.MathUtils.clamp(ref.current.position.x+dx,-30,30);
-    ref.current.position.z=THREE.MathUtils.clamp(ref.current.position.z+dz,-30,30);
+    const royal=[1,3,10].includes(store.chapter);
+    const p=ref.current.position;
+    const nextZ=THREE.MathUtils.clamp(p.z+dz,royal?-16: -30,royal?14:30);
+    const limit=royal?(nextZ> -7.6&&nextZ<9.6?5.5:11.5):30;
+    p.x=THREE.MathUtils.clamp(p.x+dx,-limit,limit);
+    p.z=nextZ;
     playerCombat.verticalVelocity-=18*delta;
     ref.current.position.y=Math.max(0,ref.current.position.y+playerCombat.verticalVelocity*delta);
     if(ref.current.position.y===0&&playerCombat.verticalVelocity<0){
       if(pose.current.air&&store.chapter===7)store.trigger("jump",ref.current.position.x,ref.current.position.z);
       playerCombat.verticalVelocity=0;
     }
-    const objective=currentBeat(store.chapter,store.storyStep,store.decisions)!;
     const focus=objective.act==="archery"?new THREE.Vector3(objective.x,0,objective.z):enemyPosition;
     const locked=store.targetLocked&&(objective.act==="archery"||isDuel(objective));
     const heading=locked?Math.atan2(focus.x-ref.current.position.x,focus.z-ref.current.position.z):yaw.current+Math.PI;
@@ -397,10 +428,7 @@ function ForestTerrain(){
     return g;
   },[]);
   const ground=useSurface("forest_ground_04",17);
-  return <RigidBody type="fixed" colliders={false}>
-    <CuboidCollider args={[38,.1,38]} position={[0,-.12,0]}/>
-    <mesh receiveShadow geometry={geometry}><meshStandardMaterial {...ground} roughness={.97}/></mesh>
-  </RigidBody>;
+  return <mesh receiveShadow geometry={geometry}><meshStandardMaterial {...ground} roughness={.97}/></mesh>;
 }
 
 
@@ -461,17 +489,19 @@ function World(){
   const background=palettes[chapter-1]??palettes[0];
   const night=[5,7,9].includes(chapter);
   const coast=[7,8].includes(chapter);
+  const royal=[1,3,10].includes(chapter);
   const fogColor=fogColors[chapter-1]??fogColors[0];
   return <>
     <color attach="background" args={[background]}/>
     <fogExp2 attach="fog" args={[fogColor,.026]}/>
-    <Horizon kingdom={chapter===1||chapter===10}/>
+    <Horizon kingdom={royal}/>
     <Environment files="/assets/venice_sunset_hdri.hdr" environmentIntensity={night?.22:.72}/>
     <hemisphereLight intensity={night?.42:.88} color="#daeaff" groundColor="#987355"/>
     <directionalLight castShadow position={[9,13,-23]} shadow-camera-left={-22} shadow-camera-right={22} shadow-camera-top={22} shadow-camera-bottom={-22} shadow-normalBias={.014} shadow-radius={3} intensity={night?1.75:4.4} color={night?"#99caff":"#ffdbad"} shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
     <directionalLight position={[-4,7,6]} intensity={.62} color="#d9eeff"/>
-    <ForestTerrain/>
-    {!coast&&<><Meadow/><Grove/></>}
+    {royal?<RoyalCourt/>:<ForestTerrain/>}
+    {!coast&&!royal&&<Meadow/>}
+    {!coast&&<Grove garden={royal}/>}
     {coast&&<group>
       <mesh rotation-x={-Math.PI/2} position={[0,.06,-13]}>
         <planeGeometry args={[86,48]}/><meshStandardMaterial color="#166677" roughness={.23} metalness={.4}/>
@@ -481,9 +511,9 @@ function World(){
       </mesh>)}
     </group>}
     <StoryScene/>
-    {!coast&&<ForestStream/>}
-    <Shrine/>
-    {(chapter===1||chapter===3||chapter===10)&&<Courtyard/>}
+    {!coast&&!royal&&<ForestStream/>}
+    {!royal&&<Shrine/>}
+    {chapter===6&&<Courtyard/>}
   </>;
 }
 
@@ -551,19 +581,16 @@ export default function Game(){
     <div className="game-canvas" onClick={()=>{
       if(!document.pointerLockElement&&!store.menuOpen)document.body.requestPointerLock?.()?.catch(()=>{});
     }}><Canvas shadows dpr={[1,1.5]} camera={{position:[-2.8,10.6,5],fov:55}} gl={{antialias:true,toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.04,powerPreference:"high-performance"}}>
-      <Physics gravity={[0,-18,0]}>
         <World/><Player opening={introOpen} entering={entering} ready={()=>{
           setReady(true);
           try{setCanResume(!!localStorage.getItem("project-dharma-story"));}catch{}
         }} finish={()=>setIntroOpen(false)}/>
         {!introOpen&&((store.chapter===1&&[4,5].includes(store.storyStep))||(store.chapter>=2&&store.chapter<=6))&&<Lakshmana key={store.chapter}/>}
         {isDuel(beat)&&!store.storyFinished&&<Enemy key={store.chapter+"-"+store.storyStep} opening={introOpen}/>}
-      </Physics>
     </Canvas></div>
     {!ready&&<div className="world-wait">Entering {chapter.region}…</div>}
     {ready&&introOpen&&!entering&&<div className="arrival" onClick={()=>{
       setEntering(true);
-      document.body.requestPointerLock?.()?.catch(()=>{});
     }}>
       <p>Chapter {store.chapter} &nbsp; / &nbsp; {chapter.name}</p>
       <h1>{chapter.region}</h1>

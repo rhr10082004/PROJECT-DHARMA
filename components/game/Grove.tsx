@@ -46,7 +46,7 @@ function makeSpray(){
   return texture;
 }
 
-function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof useSurface>){
+function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof useSurface>,garden:boolean){
   const rand=generator(),group=new THREE.Group();
   const up=new THREE.Vector3(0,1,0);
   const obj=new THREE.Object3D();
@@ -81,9 +81,11 @@ function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof 
   }
   for(let i=0;i<76;i++){
     const angle=i*2.4,radius=i<12?10+rand()*4:16+rand()*19;
-    const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+    const x=garden?(i%2?1:-1)*(i<16?16:8+(i%4)*2):Math.cos(angle)*radius;
+    const z=garden?(i<16?-17+Math.floor(i/2)*4.9:(i<22?-22:23)):Math.sin(angle)*radius;
+    if(garden&&i>=28)break;
     if(Math.abs(x)<4 || Math.abs(x+18)<3 || (x< -4&&x> -10&&z< -7&&z> -17))continue;
-    const height=5+rand()*6, width=.25+rand()*.35;
+    const height=garden?5+rand()*2:5+rand()*6, width=.25+rand()*.35;
     const base=new THREE.Vector3(x,-.4,z);
     const fork=new THREE.Vector3(x+rand()-.5,height*.48,z+rand()-.5);
     branch(base,fork,width);
@@ -101,7 +103,7 @@ function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof 
       }
     }
   }
-  for(let i=0;i<640;i++){
+  for(let i=0;!garden&&i<640;i++){
     const x=rand()*56-28,z=rand()*54-27;
     if(Math.hypot(x-6,z+8)<2 || Math.hypot(x+7,z+14)<4)continue;
     const r=Math.abs(x)<3?.02+rand()*.07:Math.pow(rand(),3)*1.5+.1;
@@ -114,7 +116,7 @@ function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof 
   const stem=batch(new THREE.CylinderGeometry(.005,.009,1,4),new THREE.MeshStandardMaterial(),1000);
   for(let patch=0;patch<68;patch++){
     const side=patch%2?1:-1,z=rand()*37-22;
-    const x=side*(2.2+rand()*5)+1.2*Math.sin(z*.4);
+    const x=garden?side*(10.8+rand()*.6):side*(2.2+rand()*5)+1.2*Math.sin(z*.4);
     for(let j=0;j<13;j++){
       const h=.12+rand()*.26;
       obj.position.set(x+rand()*1.5-.75,h*.5-.01,z+rand()*1.5-.75);
@@ -128,10 +130,10 @@ function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof 
   return {group,updateWind(seconds:number){breeze.value=seconds*1.45;}};
 }
 
-export function Grove(){
+export function Grove({garden=false}:{garden?:boolean}){
   const bark=useSurface("bark_brown_02",1);
   const stone=useSurface("rock_ground",1);
-  const grove=useMemo(()=>createGrove(bark,stone),[bark,stone]);
+  const grove=useMemo(()=>createGrove(bark,stone,garden),[bark,stone,garden]);
   useFrame(({clock})=>grove.updateWind(clock.elapsedTime));
   return <primitive object={grove.group}/>;
 }
