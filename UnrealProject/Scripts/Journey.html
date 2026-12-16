@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAMAYANA | Chapter atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111d20;color:#f5ead6;font:16px system-ui}main{max-width:1060px;margin:auto;padding:5vw 4vw}small{color:#efbc70;letter-spacing:.21em;font-size:11px}h1{font:normal clamp(32px,6vw,70px) Georgia;letter-spacing:.12em;margin:14px 0 28px}nav{display:flex;gap:4px}button{background:#233639;color:#efe1c7;border:1px solid #49605d;padding:12px 6px;cursor:pointer;flex:1;font:inherit}button:hover,button[aria-current=true]{background:#efbc70;color:#111d20}h2{font:normal 31px Georgia;margin-bottom:12px}svg{display:block;width:100%;background:#192b2e;border:1px solid #45605b;margin:18px 0}footer{display:flex;align-items:center;justify-content:space-between;gap:12px}footer button{flex:none;padding:12px 20px}p{color:#bed0c8}text{font:17px Georgia;fill:#fff2d5;text-anchor:middle}
+</style>
+<main><small>PROJECT DHARMA &nbsp; / &nbsp; LEVEL DESIGN PREVIEW</small><h1>RAMAYANA</h1><nav aria-label="Chapters"></nav>
+<h2></h2><small id="theme"></small>
+<svg viewBox="0 0 920 390" role="img" aria-label="Chapter route from start to three landmarks"></svg>
+<footer><span aria-live="polite" id="status"></span><button id="step">Next stop →</button></footer>
+<p>Choose a chapter or follow the route in order. This schematic uses the Unreal blockout coordinates. It shows planned locations, not rendered gameplay.</p></main>
+<script src="routes.js"></script><script>
+let chapter=0,stop=0;
+const el=s=>document.querySelector(s);
+routes.forEach((r,i)=>{const b=document.createElement('button');b.textContent=i+1;b.title=r[1];b.onclick=()=>{chapter=i;stop=0;draw()};el('nav').append(b)});
+function draw(){
+ const [map,title,theme,names,offset]=routes[chapter];
+ el('h2').textContent=title;
+ el('#theme').textContent=theme.toUpperCase()+'  /  '+map;
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-current',i===chapter));
+ const points=[0,...offset].map((v,i)=>[90+i*235,195+v*45]);
+ const line=points.map(p=>p.join(',')).join(' ');
+ const edge=theme==='bridge'?34:175;
+ el('svg').innerHTML='<defs><pattern id="grid" width="46" height="46" patternUnits="userSpaceOnUse"><path d="M46 0H0V46" stroke="#36504d" fill="none"/></pattern></defs><rect width="100%" height="100%" fill="url(#grid)"/>'+
+ '<rect x="12" y="'+(195-edge)+'" width="896" height="'+(edge*2)+'" fill="#467468" fill-opacity=".25" stroke="#64867b"/>'+
+ '<polyline points="'+line+'" stroke="#a4c2b7" stroke-width="3" stroke-dasharray="6 8" fill="none"/>'+
+ '<polyline points="'+points.slice(0,stop+1).join(' ')+'" stroke="#efbc70" stroke-width="4" fill="none"/>'+
+ points.map(([x,y],i)=>'<g transform="translate('+x+' '+y+')"><circle r="15" stroke="#efbc70" fill="'+(i<=stop?'#efbc70':'#192b2e')+'"/>'+(i===stop?'<circle r="23" fill="none" stroke="#efbc70"/>':'')+'<text y="-37">'+(i?names[i-1]:'Start')+'</text></g>').join('');
+ el('#status').textContent=stop===3?(chapter===9?'Journey complete':'Chapter complete'):'Stop '+(stop+1)+' of 3 · '+names[stop];
+ el('#step').textContent=stop===3?(chapter===9?'Restart':'Next chapter →'):'Next stop →';
+}
+el('#step').onclick=()=>{if(++stop>3){stop=0;chapter=(chapter+1)%10}draw()};draw();
+</script></html>

@@ -237,6 +237,25 @@ body { font-family:var(--font-geist-sans), Arial, sans-serif; overflow-x:hidden;
 .game-loading { min-height:100vh; display:grid; place-content:center; text-align:center; gap:8px; background:radial-gradient(circle at 50% 45%,rgba(242,157,54,.2),transparent 18%),linear-gradient(135deg,#071513,#1a2e27); }
 .game-loading h1 { margin:0; font-family:Georgia,serif; font-size:clamp(44px,8vw,92px); letter-spacing:-.05em; }.game-loading h1 span { color:var(--amber); }.game-loading p:last-child { color:#cbd2c7; }
 .game-canvas { position:absolute; inset:0; }
+.game-canvas:after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 44%,transparent 44%,rgba(22,12,4,.28) 100%); }
+.world-wait,.arrival { position:absolute; inset:0; z-index:8; display:flex; flex-direction:column; color:#fff2d4; }
+.world-wait { align-items:center; justify-content:center; background:#101d1a; font:italic 22px Georgia,serif; }
+.arrival { justify-content:flex-end; align-items:flex-start; padding:7vh 7vw 12vh; cursor:pointer; text-shadow:0 2px 18px #211008; background:linear-gradient(0deg,#110d08b0,transparent 46%); }
+.arrival p,.arrival span,.hud-hint { font:500 11px system-ui; text-transform:uppercase; letter-spacing:.21em; }
+.arrival p { color:#ffdc90; margin:0; }
+.arrival h1 { margin:6px 0 18px; font:normal clamp(46px,7vw,100px) Georgia,serif; letter-spacing:.04em; }
+.arrival span { font-size:10px; }
+.arrival button { color:#ffedc7; background:#181a16ba; border:1px solid #f3d69890; padding:13px 21px; cursor:pointer; letter-spacing:.13em; text-transform:uppercase; font-size:12px; margin:0 0 16px; }
+.arrival button:hover { background:#493720; }
+.hud-hint { position:absolute; right:26px; bottom:24px; color:#fff3df; font-size:10px; text-shadow:0 1px 4px #000,0 1px 10px #000; }
+.hud.quiet { opacity:0; }
+.hud.quiet .menu-toggle { pointer-events:none; }
+.hud:not(.show-help) .controls,.hud.show-help .hud-hint,.hud:not(.show-help) .quest-card p { display:none; }
+.game-shell .quest-card { background:linear-gradient(90deg,#0c120fa6,transparent); text-shadow:0 1px 5px #000; }
+.game-shell .status-bars { width:min(204px,30vw); }
+.game-shell .bar { height:6px; }
+.game-shell .hud { transition:opacity .45s; }
+@media(max-width:700px){.game-shell .quest-card{top:86px;width:180px}.hud-hint{display:none}}
 .hud { position:absolute; inset:0; pointer-events:none; z-index:5; }
 .status-bars { position:absolute; top:28px; left:28px; width:min(300px,40vw); }
 .bar-label { display:flex; justify-content:space-between; align-items:end; margin-bottom:7px; text-shadow:0 2px 8px #000; }

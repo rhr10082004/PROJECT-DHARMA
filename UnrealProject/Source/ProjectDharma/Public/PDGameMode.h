@@ -11,6 +11,7 @@ class PROJECTDHARMA_API APDGameMode : public AGameModeBase
 
 public:
     APDGameMode();
+    virtual void BeginPlay() override;
 
     UFUNCTION(BlueprintCallable, Category = "Campaign") void StartNewGame();
     UFUNCTION(BlueprintCallable, Category = "Campaign") bool ContinueLatestGame();
@@ -26,6 +27,14 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Campaign") TArray<FString> DefeatedBosses;
 
 private:
+    friend class APDRouteHUD;
+    bool bWalkthrough = false;
+    FString RouteTitle;
+    void CheckRoute();
+    FTimerHandle RouteTimer;
+    TArray<TWeakObjectPtr<AActor>> RouteStops;
+    int32 RouteIndex = 0;
+    FString NextRouteMap;
     bool WriteProgress(const FString& SlotName, const FString& CheckpointId);
     void ApplyProgress(const class UPDSaveGame* Save, bool bNewGame);
     void ApplyChapter(const class UPDCampaignSubsystem* Campaign);

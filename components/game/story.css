@@ -1,0 +1,56 @@
+.story-task,.story-dialogue,.story-end { position:absolute; z-index:7; color:#fff3da; text-shadow:0 1px 4px #141006; }
+.story-task { top:4%; right:2.5%; display:grid; gap:7px; max-width:35%; padding:14px 20px; background:linear-gradient(110deg,#101917e8,#111c18a8); border-left:2px solid #ffca70; pointer-events:none; }
+.story-task strong { font:20px Georgia,serif; }
+.story-task span { font-size:14px; }
+.story-task progress { width:100%; height:7px; accent-color:#ec7959; }
+.equipment { position:absolute; bottom:26px; left:5%; color:#fff1c4; background:#121b18cd; padding:9px 14px; font:13px system-ui; border-left:2px solid #d69b43; }
+.equipment::after { content:""; position:absolute; left:0; bottom:0; height:3px; width:100%; background:#ffcb52; transform-origin:left; transform:scaleX(var(--bow-power,0)); }
+.show-help .equipment { bottom:115px; }
+.story-task small,.story-dialogue small,.story-end small { color:#ffce79; font:600 11px system-ui; text-transform:uppercase; letter-spacing:.15em; }
+.story-dialogue { bottom:0; width:100%; text-align:center; padding:7vh 8vw 5vh; background:linear-gradient(transparent,#050f10e8 30%,#060e10); }
+.story-dialogue p,.story-end p { max-width:760px; margin:12px auto; font:clamp(18px,2vw,26px)/1.42 Georgia,serif; }
+.story-dialogue button,.story-end button { margin:6px; border:1px solid #d5ae65; padding:10px 16px; color:#ffdf9f; background:#13221d; cursor:pointer; }
+.story-dialogue button:hover,.story-end button:hover { background:#564420; }
+.story-end { inset:0; display:grid; place-content:center; text-align:center; background:#091414db; }
+.story-end h1 { font:clamp(32px,6vw,80px) Georgia,serif; }
+@media(max-width:720px){.story-task{top:94px;max-width:70%}.story-task strong{font-size:16px}}
+
+/* Tactical overlay */
+.game-shell .status-bars, .game-shell .story-task, .hud .equipment, .action-strip {
+  background:linear-gradient(115deg,#081820f5,#0b1924ce);
+  border-left:3px solid #54f2d3;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
+}
+.game-shell .status-bars { padding:11px 15px; color:white; }
+.status-bars .bar-label strong,.status-bars .bar-label span,.action-strip {
+  font:800 12px system-ui; text-transform:uppercase; letter-spacing:.06em;
+}
+.status-bars .bar-label span,.game-shell .story-task small { color:#71ffe2; }
+.status-bars .health { background:#ff606a; }
+.status-bars .stamina { background:#54f2d3; }
+.game-shell .story-task { border-color:#ff606a; }
+.game-shell .story-task strong { font:750 18px/1.15 system-ui; }
+.hud .equipment { left:24px; bottom:26px; max-width:26vw; color:white; }
+.action-strip { position:absolute; left:50%; transform:translateX(-50%); bottom:24px; display:flex; color:white; padding:10px 6px; }
+.action-strip span { display:grid; place-items:center; gap:6px; min-width:78px; font-size:10px; }
+.action-strip span+span { border-left:1px solid #ffffff38; }
+.action-strip kbd { color:#67ffdd; font:800 16px system-ui; }
+.action-strip .spent { opacity:.57; }
+.action-strip .engaged kbd { color:#ff7d86; }
+.hud.show-help .action-strip,.hud.show-help .equipment { display:none; }
+.hud .crosshair { width:3px; height:3px; border:0; transform:translate(-50%,-50%); background:white; filter:drop-shadow(0 1px 2px black); }
+.hud .crosshair::before,.hud .crosshair::after {
+  content:""; position:absolute; inset:0; margin:auto; width:6px; height:2px; left:-1.5px; right:auto;
+  --gap:calc(12px - 6px * var(--bow-power,0));
+  box-shadow:var(--gap) 0 #60ffda,calc(-1 * var(--gap)) 0 #60ffda;
+}
+.hud .crosshair::after { transform:rotate(90deg); }
+@media(max-width:900px){
+  .hud .hud-hint { display:none; }
+  .hud .equipment { left:50%; transform:translateX(-50%); bottom:92px; max-width:94vw; width:max-content; font-size:11px; }
+  .action-strip span { min-width:65px; }
+  .game-shell .status-bars { left:10px; top:12px; width:38vw; padding:7px; }
+  .status-bars .bar-label strong,.status-bars .bar-label span { font-size:9px; }
+  .hud .menu-toggle { top:12px; left:auto; right:12px; transform:none; }
+  .game-shell .story-task { top:86px; max-width:82%; }
+}

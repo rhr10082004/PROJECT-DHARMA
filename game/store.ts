@@ -1,6 +1,8 @@
 ﻿"use client";
 
 import { create } from "zustand";
+import { currentBeat, story, lampPromise, marched, type Act } from "../content/story";
+import { quests } from "../content/quests";
 
 export type CameraMode = "third" | "first";
 
@@ -13,6 +15,12 @@ const legacyQuestIds = new Set([
 ]);
 
 interface GameState {
+  storyStep:number;
+  line:number;
+  storyFinished:boolean;
+  trigger:(act:Act,x:number,z:number)=>boolean;
+  respond:(choice?:1|2)=>void;
+  resumeStory:()=>void;
   health: number;
   stamina: number;
   xp: number;
@@ -67,6 +75,38 @@ interface GameState {
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
+  storyStep:0,line:-1,storyFinished:false,
+  trigger:(act,x,z)=>{
+    const s=get(),beat=currentBeat(s.chapter,s.storyStep,s.decisions);
+    if(!beat||s.menuOpen||s.storyFinished||s.line>=0||s.health<=0||beat.act!==act)return false;
+    if(act==="archery"&&s.weapon!=="Bow")return false;
+    if(act!=="fight"&&act!=="guard"&&!(Math.hypot(x-beat.x,z-beat.z)<=2.75))return false;
+    set({line:0,toast:"",targetLocked:false});
+    return true;
+  },
+  respond:(choice)=>{
+    const s=get(),beat=currentBeat(s.chapter,s.storyStep,s.decisions);
+    if(!beat||s.line<0||s.menuOpen||s.storyFinished)return;
+    if(s.line===0&&beat.reply){set({line:1});return;}
+    if(beat.choice&&!choice)return;
+    const decisions=beat.choice?[...s.decisions,choice===1?lampPromise:marched]:s.decisions;
+    const step=s.storyStep+(beat.choice&&choice===2?2:1);
+    const done=step>=story[s.chapter-1].length;
+    const storyFinished=done&&s.chapter===story.length;
+    const chapter=done&&!storyFinished?s.chapter+1:s.chapter;
+    const xp=s.xp+(done?120:15);
+    const lesson=story[chapter-1][done?0:step]?.act==="archery";
+    set({chapter,storyFinished,decisions,line:-1,storyStep:done?0:step,xp,level:1+Math.floor(xp/200),
+      weapon:lesson?"Bow":s.weapon,
+      currentQuest:quests[chapter-1].id,enemyHealth:100,bossPhase:1,targetLocked:lesson,
+      defeated:s.defeated+Number(beat.act==="fight"),
+      completedQuests:done?Array.from(new Set([...s.completedQuests,quests[s.chapter-1].id])):s.completedQuests,
+      ...(done?{position:[0,0,8] as [number,number,number],health:100,stamina:100,healingDraughts:3}:{}),
+      toast:storyFinished?"":done?"Chapter complete · "+quests[chapter-1].title:""
+    });
+    try{writeSave(get(),"project-dharma-story");}catch{set({toast:"Checkpoint storage unavailable"});}
+  },
+  resumeStory:()=>readSave("project-dharma-story",set),
   health: 100,
   stamina: 100,
   xp: 0,
@@ -84,7 +124,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   knowledge: [],
   relationships: { Sita: 0, Lakshmana: 0, Hanuman: 0 },
   position: [0, 0, 8],
-  weapon: "Bow",
+  weapon: "Sword",
   currentQuest: "rama-birth",
   completedQuests: [],
   bossPhase: 1,
@@ -107,10 +147,12 @@ export const useGameStore = create<GameState>((set, get) => ({
   toggleMenu: () => set((state) => ({ menuOpen: !state.menuOpen })),
   setToast: (toast) => set({ toast }),
   nextChapter: () => set((state) => ({
+    storyStep:0,line:-1,storyFinished:false,
     chapter: Math.min(10, state.chapter + 1),
     toast: "Chapter progress saved",
   })),
   setChapter: (chapter) => set({
+    storyStep:0,line:-1,storyFinished:false,
     chapter: Math.min(10, Math.max(1, chapter)),
     toast: `Chapter ${Math.min(10, Math.max(1, chapter))} selected`,
   }),
@@ -158,9 +200,17 @@ export const useGameStore = create<GameState>((set, get) => ({
     return { sfxVolume: value };
   }),
   save: () => {
-    const state = get();
+    writeSave(get(),"project-dharma-save");
+    set({ toast: "Journey saved" });
+  },
+  load:()=>readSave("project-dharma-save",set),
+  reset:()=>set(initialState()),
+}));
+
+function writeSave(state:GameState,key:string){
     const payload = {
-      version: 2,
+      storyStep:state.storyStep,storyFinished:state.storyFinished,enemyHealth:state.line>=0?100:state.enemyHealth,
+      version: 3,
       health: state.health,
       stamina: state.stamina,
       xp: state.xp,
@@ -185,20 +235,21 @@ export const useGameStore = create<GameState>((set, get) => ({
       musicVolume: state.musicVolume,
       sfxVolume: state.sfxVolume,
     };
-    localStorage.setItem("project-dharma-save", JSON.stringify(payload));
-    set({ toast: "Journey saved" });
-  },
-  load: () => {
-    const raw = localStorage.getItem("project-dharma-save");
+    localStorage.setItem(key, JSON.stringify(payload));
+}
+function readSave(key:string,set:(state:Partial<GameState>)=>void){
+    const raw = localStorage.getItem(key);
     if (!raw) {
       set({ toast: "No local save found" });
       return;
     }
     try {
       const save = JSON.parse(raw) as Partial<GameState> & { version?: number; ending?: string };
-      if ((save.version !== 1 && save.version !== 2) || typeof save.health !== "number") {
+      if (![1,2,3].includes(save.version??0) || typeof save.health !== "number") {
         throw new Error("Invalid save");
       }
+      // Pre-archery saves already past the bout should keep their original objective.
+      if(save.version===2&&save.chapter===1&&save.storyStep!==undefined&&save.storyStep>=3)save.storyStep++;
       delete save.version;
       delete save.ending;
       const chapter = Number.isInteger(save.chapter)
@@ -213,8 +264,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         save.skills = save.skills.map((skill) => skill === "Wayfarer's Step" ? "Steady Aim" : skill);
       }
       if (save.weapon !== "Bow" && save.weapon !== "Sword") save.weapon = "Bow";
+      const storyStep=Number.isInteger(save.storyStep)&&story[chapter-1][save.storyStep??0]?save.storyStep??0:0;
       set({
         ...save,
+        storyStep,line:-1,storyFinished:chapter===10&&save.storyFinished===true,
+        decisions:Array.isArray(save.decisions)?save.decisions:[],
+        enemyHealth:save.enemyHealth&&save.enemyHealth>0?save.enemyHealth:100,
         chapter,
         currentQuest: !save.currentQuest || legacyQuestIds.has(save.currentQuest)
           ? "rama-birth"
@@ -225,8 +280,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     } catch {
       set({ toast: "Save rejected safely" });
     }
-  },
-  reset: () => set({
+}
+function initialState():Partial<GameState>{
+  return {
+    storyStep:0,line:-1,storyFinished:false,
     health: 100,
     stamina: 100,
     xp: 0,
@@ -244,7 +301,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     knowledge: [],
     relationships: { Sita: 0, Lakshmana: 0, Hanuman: 0 },
     position: [0, 0, 8],
-    weapon: "Bow",
+    weapon: "Sword",
     currentQuest: "rama-birth",
     completedQuests: [],
     bossPhase: 1,
@@ -254,5 +311,5 @@ export const useGameStore = create<GameState>((set, get) => ({
     masterVolume: 80,
     musicVolume: 55,
     sfxVolume: 75,
-  }),
-}));
+  };
+}

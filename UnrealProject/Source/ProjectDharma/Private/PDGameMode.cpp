@@ -8,10 +8,72 @@
 #include "PDProgressionComponent.h"
 #include "PDDharmaBalance.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "Misc/PackageName.h"
+#include "TimerManager.h"
+#include "PDRouteHUD.h"
+#include "GameFramework/PlayerController.h"
 
 APDGameMode::APDGameMode()
 {
     DefaultPawnClass = APDCharacter::StaticClass();
+    HUDClass = APDRouteHUD::StaticClass();
+}
+
+void APDGameMode::BeginPlay()
+{
+    Super::BeginPlay();
+    // Walkthrough maps are isolated from the story campaign and its autosave.
+    for (int32 Stop = 1; Stop <= 3; ++Stop)
+    {
+        TArray<AActor*> Found;
+        const FName Tag(*FString::Printf(TEXT("Route%d"), Stop));
+        UGameplayStatics::GetAllActorsWithTag(this, Tag, Found);
+        if (Found.Num() != 1 || Found[0]->Tags.Num() < 2) return;
+        RouteStops.Add(TWeakObjectPtr<AActor>(Found[0]));
+    }
+    const auto* Campaign = GetGameInstance()->GetSubsystem<UPDCampaignSubsystem>();
+    if (!Campaign) return;
+    const FString Map = UGameplayStatics::GetCurrentLevelName(this, true);
+    for (const auto& Chapter : Campaign->GetAllChapters())
+    {
+        if (FPackageName::GetShortName(Chapter.TargetMapPath) != Map) continue;
+        AutoSaveSlotName = TEXT("RamayanaWalkthrough");
+        bWalkthrough = true;
+        RouteTitle = Chapter.Region.ToString();
+        CurrentChapter = Chapter.ChapterNumber;
+        NextRouteMap = Campaign->GetChapterInfo(CurrentChapter + 1).TargetMapPath;
+        GetWorldTimerManager().SetTimer(RouteTimer, this, &APDGameMode::CheckRoute, 0.1f, true);
+        break;
+    }
+}
+
+void APDGameMode::CheckRoute()
+{
+    auto* Player = Cast<APDCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+    AActor* Stop = RouteStops[RouteIndex].Get();
+    if (!Player || !Stop) return;
+    const auto* Campaign = GetGameInstance()->GetSubsystem<UPDCampaignSubsystem>();
+    const auto Info = Campaign->GetChapterInfo(CurrentChapter);
+    if (Player->CurrentStoryChapter != CurrentChapter || Player->CharacterIdentity != Info.LeadCharacter)
+    {
+        Player->CurrentStoryChapter = CurrentChapter;
+        Player->SetPlayableCharacterIdentity(Info.LeadCharacter, Info.RamaStage);
+    }
+    const FVector Target = Stop->GetActorLocation();
+    if (FVector::Dist2D(Player->GetActorLocation(), Target) > 165) return;
+    if (++RouteIndex < RouteStops.Num()) return;
+    GetWorldTimerManager().ClearTimer(RouteTimer);
+    if (!NextRouteMap.IsEmpty() && FPackageName::DoesPackageExist(NextRouteMap))
+    {
+        UGameplayStatics::OpenLevel(this, FName(*NextRouteMap));
+        return;
+    }
+    if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+    {
+        PC->ClientMessage(NextRouteMap.IsEmpty() ? TEXT("RAMAYANA walkthrough complete") : TEXT("Next map missing"));
+    }
 }
 
 void APDGameMode::StartNewGame()

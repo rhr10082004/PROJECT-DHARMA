@@ -11,6 +11,10 @@
 
 ## Legacy Browser Prototype (`public/assets/`)
 
+Ayodhya uses Poly Haven's [Venice Sunset HDRI](https://polyhaven.com/a/venice_sunset) for indirect lighting, [Sandstone Blocks 05](https://polyhaven.com/a/sandstone_blocks_05) for masonry and the [Fabric Pattern 07](https://polyhaven.com/a/fabric_pattern_07) normal map for clothing. All three assets are [CC0](https://polyhaven.com/license).
+
+The forest uses Poly Haven's 1K diffuse and OpenGL normal maps for [Forest Ground 04](https://polyhaven.com/a/forest_ground_04), [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) and [Rock Ground](https://polyhaven.com/a/rock_ground) under [CC0](https://polyhaven.com/license).
+
 | Asset | Source | License | Usage |
 |---|---|---|---|
 | `Enemy.glb` (`RobotExpressive`) | [Three.js example](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive); Tomas Laulhe (Quaternius), Don McCurdy | CC0 1.0 | Legacy Three.js browser prototype only (excluded from native Unreal deliverables) |

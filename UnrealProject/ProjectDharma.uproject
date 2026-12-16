@@ -17,6 +17,7 @@
     }
   ],
   "Plugins": [
+    { "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": ["Editor"] },
     { "Name": "EnhancedInput", "Enabled": true },
     { "Name": "Niagara", "Enabled": true },
     { "Name": "GameplayAbilities", "Enabled": true },
