@@ -2,46 +2,69 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { chapters } from "@/content/chapters";
-import { useGameStore } from "@/game/store";
+import { savedChapter, useGameStore } from "@/game/store";
 
 type StartupPanel = "none" | "chapters" | "settings" | "controls" | "credits";
 
 export default function Home() {
   const router = useRouter();
   const store = useGameStore();
-  const [stage, setStage] = useState<"studio" | "title" | "menu">("studio");
+  const [stage, setStage] = useState<"title" | "menu">("title");
+  const score=useRef<HTMLAudioElement>(null);
+  const [slots,setSlots]=useState({story:0,manual:0});
+  const [message,setMessage]=useState("");
   const [panel, setPanel] = useState<StartupPanel>("none");
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setStage("title"), 1800);
-    return () => window.clearTimeout(timer);
-  }, []);
+  const enter=useCallback(()=>{
+    setSlots({story:savedChapter("project-dharma-story"),manual:savedChapter("project-dharma-save")});
+    setMessage("");
+    setStage("menu");
+    void score.current?.play().catch(()=>setMessage("Music could not start."));
+  },[]);
+  useEffect(()=>{
+    if(score.current)score.current.volume=store.masterVolume*store.musicVolume/10000;
+  },[store.masterVolume,store.musicVolume]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if(event.repeat)return;
+      if(event.code==="Escape"&&stage==="menu"){
+        if(panel!=="none")setPanel("none");
+        else {score.current?.pause();setStage("title");}
+        return;
+      }
       if (event.code !== "Enter") return;
       if (stage === "title") {
         event.preventDefault();
-        setStage("menu");
+        enter();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [stage]);
+  }, [stage,panel,enter]);
 
   const beginCampaign = () => {
     store.reset();
+    useGameStore.setState({graphicsPreset:store.graphicsPreset,masterVolume:store.masterVolume,
+      musicVolume:store.musicVolume,sfxVolume:store.sfxVolume});
     router.push("/play");
   };
 
-  const continueCampaign = () => {
-    store.load();
+  const continueCampaign = (manual:boolean) => {
+    if(!(manual?store.load():store.resumeStory())){
+      setMessage("This save is unavailable. Your current journey is unchanged.");
+      return;
+    }
     router.push("/play");
   };
 
   const selectChapter = (chapter: number) => {
+    if(slots.story||slots.manual){
+      const restored=slots.story>=slots.manual?store.resumeStory():store.load();
+      if(!restored){setMessage("Unable to restore chapter progress.");setPanel("none");return;}
+    }
     store.setChapter(chapter);
     setPanel("none");
     router.push("/play");
@@ -49,15 +72,7 @@ export default function Home() {
 
   return (
     <main className={`startup startup--${stage}`}>
-      {stage === "studio" && (
-        <div className="studio-intro" aria-label="The Ramayana studio introduction">
-          <span>MYTHOLOGICAL ADVENTURE STUDIO</span>
-          <strong>THE RAMAYANA</strong>
-        </div>
-      )}
-
-      {stage !== "studio" && (
-        <>
+      <audio ref={score} src="/assets/sarayu-at-dawn.wav" loop preload="none"/>
           <Image
             className="startup-art"
             src="/assets/project-dharma-key-art.png"
@@ -71,31 +86,30 @@ export default function Home() {
           {stage === "title" && (
             <section className="startup-title" aria-label="Game title screen">
               <p>THE JOURNEY OF RAMA</p>
-              <h1><span>THE</span> RAMAYANA</h1>
-              <button type="button" onClick={() => setStage("menu")}>ENTER GAME</button>
+              <h1><span>PROJECT DHARMA</span>THE RAMAYANA</h1>
+              <button type="button" onClick={enter}>ENTER GAME</button>
               <small>PRESS ENTER TO BEGIN</small>
             </section>
           )}
-        </>
-      )}
 
       {stage === "menu" && (
         <section className="startup-menu" aria-label="Main menu">
           <div className="menu-brand">
-            <span>THE</span>
+            <span>PROJECT DHARMA</span>
             <strong>RAMAYANA</strong>
             <small>THE JOURNEY OF RAMA</small>
           </div>
           {panel === "none" && (
             <nav className="startup-menu-options" aria-label="Main menu options">
               <button type="button" onClick={beginCampaign}>New Game</button>
-              <button type="button" onClick={continueCampaign}>Continue</button>
-              <button type="button" onClick={continueCampaign}>Load Game</button>
+              <button type="button" disabled={!slots.story} onClick={()=>continueCampaign(false)}>Continue</button>
+              <button type="button" disabled={!slots.manual} onClick={()=>continueCampaign(true)}>Load Game</button>
               <button type="button" onClick={() => setPanel("chapters")}>Chapter Selection</button>
               <button type="button" onClick={() => setPanel("settings")}>Settings</button>
               <button type="button" onClick={() => setPanel("controls")}>Controls</button>
               <button type="button" onClick={() => setPanel("credits")}>Credits</button>
-              <button type="button" onClick={() => setStage("title")}>Exit Game</button>
+              <button type="button" onClick={() => {score.current?.pause();setStage("title");}}>Exit Game</button>
+              {message&&<p role="status">{message}</p>}
             </nav>
           )}
 
@@ -107,7 +121,7 @@ export default function Home() {
               </div>
               <div className="chapter-list">
                 {chapters.map((chapter, index) => {
-                  const unlocked = index + 1 <= store.chapter;
+                  const unlocked = index + 1 <= Math.max(slots.story,slots.manual,store.chapter);
                   return (
                     <button
                       type="button"
@@ -118,7 +132,7 @@ export default function Home() {
                       <span>{String(index + 1).padStart(2, "0")}</span>
                       <div>
                         <strong>{chapter.name}</strong>
-                        <small>{chapter.region} · {chapter.targetDuration}</small>
+                        <small>{chapter.region}</small>
                       </div>
                       <em>{unlocked ? "ENTER" : "LOCKED"}</em>
                     </button>
@@ -145,6 +159,9 @@ export default function Home() {
               <button className="panel-action" type="button" onClick={() => store.setAudioVolume("master", store.masterVolume >= 100 ? 80 : 100)}>
                 Master Audio — {store.masterVolume}%
               </button>
+              <button className="panel-action" type="button" onClick={()=>store.setAudioVolume("music",store.musicVolume?0:55)}>
+                {store.musicVolume?"Mute music":"Enable music"}
+              </button>
               <button className="panel-back" type="button" onClick={() => setPanel("none")}>Back</button>
             </div>
           )}
@@ -156,17 +173,17 @@ export default function Home() {
                 <div><dt>W A S D</dt><dd>Move</dd></div>
                 <div><dt>Mouse</dt><dd>Camera and aim</dd></div>
                 <div><dt>Left Mouse</dt><dd>Attack or fire arrow</dd></div>
-                <div><dt>Right Mouse</dt><dd>Aim bow or secondary attack</dd></div>
-                <div><dt>Middle Mouse</dt><dd>Target lock</dd></div>
+                <div><dt>Right Mouse</dt><dd>Heavy strike</dd></div>
+                <div><dt>L / B</dt><dd>Target lock / switch equipment</dd></div>
                 <div><dt>Shift</dt><dd>Sprint</dd></div>
-                <div><dt>Ctrl</dt><dd>Dodge</dd></div>
-                <div><dt>Alt</dt><dd>Block or parry</dd></div>
+                <div><dt>Q</dt><dd>Dodge</dd></div>
+                <div><dt>F</dt><dd>Block or parry</dd></div>
                 <div><dt>Space</dt><dd>Jump</dd></div>
-                <div><dt>R</dt><dd>Nock arrow or prepare weapon</dd></div>
+                <div><dt>R</dt><dd>Heal</dd></div>
                 <div><dt>E</dt><dd>Interact</dd></div>
-                <div><dt>Q</dt><dd>Special ability</dd></div>
-                <div><dt>H</dt><dd>Heal</dd></div>
-                <div><dt>1–4</dt><dd>Divine weapons or abilities</dd></div>
+                <div><dt>G</dt><dd>Follow the story path</dd></div>
+                <div><dt>C</dt><dd>Switch camera</dd></div>
+                <div><dt>1–2</dt><dd>Choose dialogue</dd></div>
                 <div><dt>Esc</dt><dd>Pause menu</dd></div>
               </dl>
               <button className="panel-back" type="button" onClick={() => setPanel("none")}>Back</button>
@@ -176,7 +193,7 @@ export default function Home() {
           {panel === "credits" && (
             <div className="startup-panel">
               <div className="panel-heading"><p>THE RAMAYANA</p><h2>Credits</h2></div>
-              <p className="panel-copy">Development and source implementation: The Ramayana project team.</p>
+              <p className="panel-copy">An adaptation of the Ramayana. Details vary across traditions. Original music includes Sarayu at Dawn.</p>
               <p className="panel-copy">Campaign key art supplied by the project owner. Original asset provenance and licensing remain to be verified before commercial release.</p>
               <button className="panel-back" type="button" onClick={() => setPanel("none")}>Back</button>
             </div>

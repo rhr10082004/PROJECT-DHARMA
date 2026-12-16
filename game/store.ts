@@ -20,7 +20,7 @@ interface GameState {
   storyFinished:boolean;
   trigger:(act:Act,x:number,z:number)=>boolean;
   respond:(choice?:1|2)=>void;
-  resumeStory:()=>void;
+  resumeStory:()=>boolean;
   health: number;
   stamina: number;
   xp: number;
@@ -64,7 +64,7 @@ interface GameState {
   discover: (value: string) => void;
   setWeapon: (value: "Bow" | "Sword") => void;
   save: () => void;
-  load: () => void;
+  load: () => boolean;
   reset: () => void;
   completeQuest: (questId: string) => void;
   setBossPhase: (phase: 1 | 2 | 3) => void;
@@ -152,11 +152,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     chapter: Math.min(10, state.chapter + 1),
     toast: "Chapter progress saved",
   })),
-  setChapter: (chapter) => set({
-    storyStep:0,line:-1,storyFinished:false,
-    chapter: Math.min(10, Math.max(1, chapter)),
-    toast: `Chapter ${Math.min(10, Math.max(1, chapter))} selected`,
-  }),
+  setChapter: (chapter) => {
+    const selected=Math.min(story.length,Math.max(1,Math.trunc(chapter)||1));
+    set({chapter:selected,storyStep:0,line:-1,storyFinished:false,position:[0,0,8],
+      currentQuest:quests[selected-1].id,enemyHealth:100,bossPhase:1,targetLocked:false,
+      health:100,stamina:100,healingDraughts:3,menuOpen:false,toast:""});
+  },
   defeatEnemy: () => set((state) => ({
     defeated: state.defeated + 1,
     enemyHealth: 100,
@@ -238,13 +239,19 @@ function writeSave(state:GameState,key:string){
     };
     localStorage.setItem(key, JSON.stringify(payload));
 }
+export function savedChapter(key:"project-dharma-story"|"project-dharma-save"){
+  let chapter=0;
+  readSave(key, state=>{chapter=state.chapter??0;});
+  return chapter;
+}
+
 function readSave(key:string,set:(state:Partial<GameState>)=>void){
-    const raw = localStorage.getItem(key);
-    if (!raw) {
-      set({ toast: "No local save found" });
-      return;
-    }
     try {
+      const raw = localStorage.getItem(key);
+      if (!raw) {
+        set({ toast: "No local save found" });
+        return false;
+      }
       const save = JSON.parse(raw) as Partial<GameState> & { version?: number; ending?: string };
       if (![1,2,3,4].includes(save.version??0) || typeof save.health !== "number") {
         throw new Error("Invalid save");
@@ -254,6 +261,13 @@ function readSave(key:string,set:(state:Partial<GameState>)=>void){
       if(save.version!==4&&save.chapter===2&&save.storyStep===3)save.storyStep=4;
       delete save.version;
       delete save.ending;
+      // Only restore data fields. Persisted JSON must never replace store actions.
+      const defaults=initialState();
+      for(const field of Object.keys(save) as (keyof GameState)[]){
+        if(!Object.hasOwn(defaults,field))delete save[field];
+        else if(Array.isArray(defaults[field])&&!Array.isArray(save[field]))throw new Error("Invalid array");
+      }
+      if(save.position&&(save.position.length!==3||!save.position.every(Number.isFinite)))throw new Error("Invalid position");
       const chapter = Number.isInteger(save.chapter)
         ? Math.min(10, Math.max(1, save.chapter ?? 1))
         : 1;
@@ -279,8 +293,10 @@ function readSave(key:string,set:(state:Partial<GameState>)=>void){
         toast: "Journey restored",
         menuOpen: false,
       });
+      return true;
     } catch {
       set({ toast: "Save rejected safely" });
+      return false;
     }
 }
 function initialState():Partial<GameState>{

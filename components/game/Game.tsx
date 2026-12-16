@@ -580,7 +580,7 @@ export default function Game(){
   return <main className="game-shell">
     <div className="game-canvas" onClick={()=>{
       if(!document.pointerLockElement&&!store.menuOpen)document.body.requestPointerLock?.()?.catch(()=>{});
-    }}><Canvas shadows dpr={[1,1.5]} camera={{position:[-2.8,10.6,5],fov:55}} gl={{antialias:true,toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.04,powerPreference:"high-performance"}}>
+    }}><Canvas shadows={store.graphicsPreset!=="Low"} dpr={[1,({Low:1,Medium:1.25,High:1.5,Ultra:2})[store.graphicsPreset]??1.5]} camera={{position:[-2.8,10.6,5],fov:55}} gl={{antialias:true,toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.04,powerPreference:"high-performance"}}>
         <World/><Player opening={introOpen} entering={entering} ready={()=>{
           setReady(true);
           try{setCanResume(!!localStorage.getItem("project-dharma-story"));}catch{}
@@ -594,10 +594,10 @@ export default function Game(){
     }}>
       <p>Chapter {store.chapter} &nbsp; / &nbsp; {chapter.name}</p>
       <h1>{chapter.region}</h1>
-      {store.chapter===1&&store.storyStep===0&&<p className="prologue">On the banks of the Sarayu, King Dasharatha raised four sons. One morning, a sage came to Ayodhya with a request that would take two of them far from home.</p>}
+      {store.chapter===1&&store.storyStep===0&&<p className="prologue">When Rama was born to Kausalya and King Dasharatha, the lamps of Ayodhya burned until dawn. Years passed. Rama and his three brothers studied under Vashishtha. On this morning, Lakshmana came to the training court with news.</p>}
       <button type="button">Enter {chapter.region} &nbsp; →</button>
       {canResume&&<button type="button" onClick={event=>{
-        event.stopPropagation();store.resumeStory();setIntroOpen(false);
+        event.stopPropagation();if(store.resumeStory())setIntroOpen(false);else setCanResume(false);
       }}>Continue story</button>}
       <span>Any key to skip the descent</span>
     </div>}

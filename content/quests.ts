@@ -12,7 +12,7 @@ export type Quest = {
 export const quests: Quest[] = [
   {
     id: "rama-birth",
-    title: "The Sage’s Request",
+    title: "The Birth of Rama",
     description: "Join Lakshmana and accompany Vishwamitra to the forest.",
     region: "Ayodhya",
     type: "main",

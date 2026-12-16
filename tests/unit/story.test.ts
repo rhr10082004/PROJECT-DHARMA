@@ -1,8 +1,30 @@
 import { beforeEach, expect, it } from "vitest";
 import { currentBeat, lampPromise, marched, story } from "../../content/story";
-import { useGameStore } from "../../game/store";
+import { savedChapter, useGameStore } from "../../game/store";
 
 const get=useGameStore.getState;
+it("previews manual and automatic slots independently without changing the current journey",()=>{
+  get().setChapter(3);
+  get().save();
+  localStorage.setItem("project-dharma-story",JSON.stringify({version:4,chapter:5,health:81}));
+  get().reset();
+  expect(savedChapter("project-dharma-save")).toBe(3);
+  expect(savedChapter("project-dharma-story")).toBe(5);
+  expect(get().chapter).toBe(1);
+  expect(get().resumeStory()).toBe(true);
+  expect(get().chapter).toBe(5);
+  expect(get().load()).toBe(true);
+  expect(get().chapter).toBe(3);
+});
+
+it("rejects malformed checkpoints and prevents saved data from replacing actions",()=>{
+  localStorage.setItem("project-dharma-story",JSON.stringify({version:4,health:50,position:[2]}));
+  expect(get().resumeStory()).toBe(false);
+  expect(get().health).toBe(100);
+  localStorage.setItem("project-dharma-story",JSON.stringify({version:4,health:50,reset:null}));
+  expect(get().resumeStory()).toBe(true);
+  expect(typeof get().reset).toBe("function");
+});
 beforeEach(()=>{
   localStorage.clear();
   get().reset();

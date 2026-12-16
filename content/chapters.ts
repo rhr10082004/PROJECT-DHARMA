@@ -12,7 +12,7 @@ export type Chapter = {
 
 export const chapters = [
   {
-    name: "The Sage’s Request",
+    name: "The Birth of Rama",
     region: "Ayodhya",
     landscape: "kingdom",
     chapterLine: "Answer Vishwamitra’s summons",
