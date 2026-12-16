@@ -8,18 +8,19 @@ const scene=(act:Act,x:number,z:number,title:string,speaker:string,words:string,
 
 export const story:Beat[][]=[
   [
-    scene("talk",0,3,"Meet Lakshmana","Lakshmana","Four sons in the palace, and Father still sends me to wake you. Come, Rama. One last bout before court.","Rama: One? Yesterday you insisted the sun had to set before I could win."),
+    scene("talk",0,3,"Speak with Lakshmana","Lakshmana","Rama, Sage Vishwamitra has come to court. He asks for you by name.","Father offered him the whole army. The sage shook his head. Shall we go to them now?",["Take me to Father","Practise together first"]),
     scene("guard",0,0,"Guard Lakshmana’s strike","Lakshmana","Good. You waited. Now try to get past my guard."),
     scene("fight",0,0,"Finish the practice bout","Lakshmana","Enough! You’ve won the bout. Now the lotus trial. Remember the promise you made me?","Rama: If I miss, I carry both our packs."),
-    scene("archery",0,-10,"Ring the lotus target","Lakshmana","That bell could wake the whole palace. I suppose I’m carrying my own pack.","Look by the trees. That’s Vishwamitra. Father turned away every visitor this morning except him."),
-    scene("talk",6,-8,"Hear Vishwamitra’s request","Vishwamitra","Every night the fires of our hermitage go dark. Your father offered an army. I asked him for you.","Your brother waits by the gate. There’s still time to leave a light for your mother.",["Light a lamp for Mother","Go straight to Lakshmana"]),
+    scene("archery",0,-10,"Ring the lotus target","Lakshmana","That bell could wake the whole palace. I suppose I’m carrying my own pack.","Come, brother. Father is waiting."),
+    scene("talk",3,-6,"Join Dasharatha and Vishwamitra","Vishwamitra","Rama, each time we begin the sacred rites, our hermitage comes under attack. Will you and Lakshmana walk with me and guard the fire?","Dasharatha: I had hoped to keep you here a little longer, my son. Go with the sage. I will tell your mother.",["Light a lamp for Mother","Leave with Lakshmana"]),
     scene("light",-3,-6,"Light the farewell lamp","Rama","When I was small, she left one burning until I came home. Now it’s my turn."),
     scene("gate",-7,-14,"Leave through the forest gate","Lakshmana","I packed two bedrolls. Don’t ask me to stay behind.","Rama: I was going to ask if you remembered the food.")
   ],
   [
-    scene("talk",0,3,"Find the hermitage","Vishwamitra","Listen. The birds have stopped. Tataka is near. Keep her away from the altar."),
-    scene("fight",0,-2,"Protect the hermitage","Vishwamitra","The trees are quiet again. Bring an ember to the altar before the wind rises."),
-    scene("light",4,-6,"Rekindle the sacred fire","Lakshmana","The chant has started again. For the first time in six nights they can finish it."),
+    scene("talk",0,3,"Follow Vishwamitra into the forest","Vishwamitra","Listen, Rama. Even the birds have fallen silent. Tataka walks these woods. Beyond them lies Siddhashrama."),
+    scene("fight",0,-2,"Face Tataka in the forest","Vishwamitra","Hear the thrush, Rama? It has been years since I heard its song here. Come, the path to Siddhashrama is open."),
+    scene("light",4,-6,"Kindle the fire at Siddhashrama","Lakshmana","I’ll take the first watch, brother. You rest until the moon clears those trees."),
+    scene("fight",1,-9,"Defend the sacred fire from Subahu","Vishwamitra","Six days and six nights you stood watch. Look, Rama. The last offering has reached the fire."),
     scene("gate",-7,-14,"Follow the road to Mithila","Vishwamitra","King Janaka has summoned the princes to Mithila. There is someone I want you to meet.")
   ],
   [

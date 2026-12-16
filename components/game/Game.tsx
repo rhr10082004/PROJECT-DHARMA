@@ -247,6 +247,31 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
   </group></>;
 }
 
+function Lakshmana(){
+  const body=useRef<THREE.Group>(null);
+  const pose=useRef(motion());
+  const paused=useGameStore(s=>s.menuOpen);
+  useFrame((_,dt)=>{
+    if(!body.current||paused)return;
+    const actor=body.current;
+    const dx=playerPosition.x-actor.position.x,dz=playerPosition.z-actor.position.z;
+    const distance=Math.hypot(dx,dz);
+    if(distance>12){
+      actor.position.set(playerPosition.x-1.6,0,playerPosition.z+1);
+      return;
+    }
+    const step=Math.min(Math.max(0,distance-1.8),Math.min(dt,.1)*6.8);
+    if(distance>.01){
+      actor.position.x+=dx*step/distance;
+      actor.position.z+=dz*step/distance;
+      const turn=Math.atan2(dx,dz)-actor.rotation.y;
+      actor.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-10*dt));
+    }
+    pose.current.speed=Math.min(1.35,step/Math.max(.001,dt*3.4));
+  });
+  return <group ref={body} position={[-1.6,0,7]}><Human role="brother" state={pose}/></group>;
+}
+
 function Enemy({opening}:{opening:boolean}){
   const ref=useRef<THREE.Group>(null);
   const ai=useRef<"idle"|"pursuit"|"attack"|"stagger"|"death">("idle");
@@ -351,7 +376,7 @@ function Enemy({opening}:{opening:boolean}){
     pose.current.guard=ai.current==="attack"&&pose.current.strike===0;
   });
   return <group ref={ref} position={[beat.x,0,beat.z]} data-player="enemy">
-    <Human role="rival" state={pose}/>
+    <Human role={store.chapter===1?"brother":"rival"} state={pose}/>
   </group>;
 }
 
@@ -531,6 +556,7 @@ export default function Game(){
           setReady(true);
           try{setCanResume(!!localStorage.getItem("project-dharma-story"));}catch{}
         }} finish={()=>setIntroOpen(false)}/>
+        {!introOpen&&((store.chapter===1&&[4,5].includes(store.storyStep))||(store.chapter>=2&&store.chapter<=6))&&<Lakshmana key={store.chapter}/>}
         {isDuel(beat)&&!store.storyFinished&&<Enemy key={store.chapter+"-"+store.storyStep} opening={introOpen}/>}
       </Physics>
     </Canvas></div>
@@ -541,8 +567,8 @@ export default function Game(){
     }}>
       <p>Chapter {store.chapter} &nbsp; / &nbsp; {chapter.name}</p>
       <h1>{chapter.region}</h1>
+      {store.chapter===1&&store.storyStep===0&&<p className="prologue">On the banks of the Sarayu, King Dasharatha raised four sons. One morning, a sage came to Ayodhya with a request that would take two of them far from home.</p>}
       <button type="button">Enter {chapter.region} &nbsp; →</button>
-      <button type="button" onClick={()=>store.setCameraMode("first")}>First-person view</button>
       {canResume&&<button type="button" onClick={event=>{
         event.stopPropagation();store.resumeStory();setIntroOpen(false);
       }}>Continue story</button>}
@@ -550,18 +576,12 @@ export default function Game(){
     </div>}
     {ready&&!introOpen&&(hud||store.line>=0||store.storyFinished)&&<StoryPanel/>}
     <div className={`hud ${introOpen||!hud||store.line>=0||store.storyFinished?"quiet":""} ${help?"show-help":""}`}>
-      <div className="status-bars">
+      {(isDuel(beat)||store.health<100||store.stamina<99||help)&&<div className="status-bars">
         <div className="bar-label"><strong>{store.chapter===7?"Hanuman":"Rama"} · LV {store.level}</strong><span>{Math.ceil(store.health)} HP</span></div>
         <div className="bar"><div className="bar-fill health" style={{width:`${store.health}%`}}/></div>
         <div className="bar"><div className="bar-fill stamina" style={{width:`${store.stamina}%`}}/></div>
-      </div>
+      </div>}
       <button className="menu-toggle" onClick={store.toggleMenu}>Journey</button>
-      <div className="action-strip" aria-label="Action shortcuts">
-        <span className={store.stamina<20?"spent":""}><kbd>Q</kbd>Dodge</span>
-        <span><kbd>F</kbd>Guard</span>
-        <span className={!store.healingDraughts||store.health>=100?"spent":""}><kbd>R</kbd>Heal ×{store.healingDraughts}</span>
-        <span className={store.targetLocked?"engaged":""}><kbd>L</kbd>{store.targetLocked?"Unlock":"Lock"}</span>
-      </div>
       <div className="hud-hint">T &nbsp; Controls &nbsp; · &nbsp; H &nbsp; Hide HUD</div>
       {store.chapter!==7&&<div className="equipment">B · {store.weapon} {store.weapon==="Bow"?"  /  Hold X or left mouse · Release to shoot":"  /  Click to strike"}</div>}
       {(store.cameraMode==="first"||store.weapon==="Bow"&&store.chapter!==7)&&<div className="crosshair" id="aim-marker"/>}

@@ -12,14 +12,14 @@ export type Chapter = {
 
 export const chapters = [
   {
-    name: "The Birth of Rama",
+    name: "The Sage’s Request",
     region: "Ayodhya",
     landscape: "kingdom",
-    chapterLine: "Begin royal training in Ayodhya",
-    objective: "Explore Ayodhya, learn movement and fundamental combat, and begin archery and sword training.",
+    chapterLine: "Answer Vishwamitra’s summons",
+    objective: "Meet Lakshmana and join King Dasharatha in the palace courtyard.",
     encounter: null,
     synopsis: "King Dasharatha's family welcomes Rama, Bharata, Lakshmana, and Shatrughna. The princes grow up in Ayodhya, learning from their royal teachers.",
-    gameplay: "Archery, sword training, movement, exploration, and fundamental combat.",
+    gameplay: "Speak with your family, choose whether to practise with Lakshmana and say farewell to Ayodhya.",
     targetDuration: "2–3 hours",
   },
   {

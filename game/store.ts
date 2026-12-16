@@ -89,8 +89,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     if(!beat||s.line<0||s.menuOpen||s.storyFinished)return;
     if(s.line===0&&beat.reply){set({line:1});return;}
     if(beat.choice&&!choice)return;
-    const decisions=beat.choice?[...s.decisions,choice===1?lampPromise:marched]:s.decisions;
-    const step=s.storyStep+(beat.choice&&choice===2?2:1);
+    const summons=s.chapter===1&&s.storyStep===0;
+    const decisions=beat.choice&&!summons?[...s.decisions,choice===1?lampPromise:marched]:s.decisions;
+    const step=summons?(choice===1?4:1):s.storyStep+(beat.choice&&choice===2?2:1);
     const done=step>=story[s.chapter-1].length;
     const storyFinished=done&&s.chapter===story.length;
     const chapter=done&&!storyFinished?s.chapter+1:s.chapter;
@@ -210,7 +211,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 function writeSave(state:GameState,key:string){
     const payload = {
       storyStep:state.storyStep,storyFinished:state.storyFinished,enemyHealth:state.line>=0?100:state.enemyHealth,
-      version: 3,
+      version: 4,
       health: state.health,
       stamina: state.stamina,
       xp: state.xp,
@@ -245,11 +246,12 @@ function readSave(key:string,set:(state:Partial<GameState>)=>void){
     }
     try {
       const save = JSON.parse(raw) as Partial<GameState> & { version?: number; ending?: string };
-      if (![1,2,3].includes(save.version??0) || typeof save.health !== "number") {
+      if (![1,2,3,4].includes(save.version??0) || typeof save.health !== "number") {
         throw new Error("Invalid save");
       }
       // Pre-archery saves already past the bout should keep their original objective.
       if(save.version===2&&save.chapter===1&&save.storyStep!==undefined&&save.storyStep>=3)save.storyStep++;
+      if(save.version!==4&&save.chapter===2&&save.storyStep===3)save.storyStep=4;
       delete save.version;
       delete save.ending;
       const chapter = Number.isInteger(save.chapter)

@@ -12,13 +12,13 @@ export type Quest = {
 export const quests: Quest[] = [
   {
     id: "rama-birth",
-    title: "The Birth of Rama",
-    description: "Follow King Dasharatha's four sons from their birth through royal education and training in Ayodhya.",
+    title: "The Sage’s Request",
+    description: "Join Lakshmana and accompany Vishwamitra to the forest.",
     region: "Ayodhya",
     type: "main",
     prerequisites: [],
-    objectives: ["Explore Ayodhya", "Train in archery and swordplay", "Learn movement and fundamental combat"],
-    reward: "Royal combat training",
+    objectives: ["Meet Lakshmana", "Hear Vishwamitra’s request", "Leave Ayodhya"],
+    reward: "The road to Siddhashrama",
   },
   {
     id: "warriors-journey",

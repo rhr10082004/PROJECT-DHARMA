@@ -15,7 +15,7 @@ it("requires proximity, the right action, and acknowledgement",()=>{
   expect(get().trigger("talk",0,3)).toBe(false);
   get().respond();
   expect(get().storyStep).toBe(0);
-  get().respond();
+  get().respond(2);
   expect(get().storyStep).toBe(1);
   expect(get().chapter).toBe(1);
   expect(get().completedQuests).toEqual([]);
@@ -33,19 +33,25 @@ it.each([1,2] as const)("reaches the epilogue with choice %i and restores the st
     if(b.choice){
       expect(get().line).toBe(1);
       get().respond(choice);
-      expect(get().storyStep).toBe(choice===1?5:6);
+      expect(get().storyStep).toBe(storyStep===0?(choice===1?4:1):(choice===1?5:6));
     }
   }
   expect(get().storyFinished).toBe(true);
   expect(get().completedQuests).toHaveLength(10);
   expect(get().decisions).toEqual([choice===1?lampPromise:marched]);
-  expect(count).toBe(story.flat().length-(choice===2?1:0));
+  expect(count).toBe(story.flat().length-(choice===2?1:3));
   get().load();
   expect(get().chapter).toBe(1);
   expect(get().storyFinished).toBe(false);
   get().resumeStory();
   expect(get().storyFinished).toBe(true);
   expect(get().chapter).toBe(10);
+});
+
+it("keeps the road to Mithila unlocked in existing saves",()=>{
+  localStorage.setItem("project-dharma-story",JSON.stringify({version:3,health:100,chapter:2,storyStep:3}));
+  get().resumeStory();
+  expect(currentBeat(2,get().storyStep,[])?.act).toBe("gate");
 });
 
 it("recalls the promise at homecoming and the quick departure in the forest",()=>{

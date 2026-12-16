@@ -10,7 +10,7 @@ export function motion(){
   return {speed:0, guard:false, air:false, dodge:0, hit:0, strike:0, heavy:false, side:1, heal:0,
     draw:0,follow:0,tip:new THREE.Vector3(),aimPitch:0};
 }
-type Role = "hero" | "rival" | "sage" | "hanuman";
+type Role = "hero" | "rival" | "sage" | "hanuman" | "king" | "brother";
 type Motion = ReturnType<typeof motion>;
 
 // Solve in chest space. The elbow hint keeps both joints on the same side of
@@ -64,11 +64,11 @@ function faceGeometry(){
 }
 
 function makeRig(role:Role,weave:THREE.Texture){
-  const elder=role==="sage", hero=role==="hero";
+  const elder=role==="sage"||role==="king", hero=role==="hero";
   const vanara=role==="hanuman";
   const skin=vanara?"#ad6944":elder?"#a86240":hero?"#bb7047":"#8b4934";
   const hair=elder?"#d4c7b6":"#20151a";
-  const cloth=vanara?"#be461a":hero?"#17445b":elder?"#db6723":"#762237";
+  const cloth=role==="king"?"#762237":role==="brother"?"#406447":vanara?"#be461a":hero?"#17445b":elder?"#db6723":"#762237";
   const trim=hero?"#d97c1e":elder?"#ffca70":"#323048";
   const gold="#e9aa45";
   const root=new THREE.Group();
@@ -166,6 +166,11 @@ function makeRig(role:Role,weave:THREE.Texture){
   }
   const circlet=band(head,hero?gold:trim,.106,.145,.032,.15);
   circlet.position.z=-.024;
+  if(role==="king"){
+    band(head,gold,.17,.15,.09);
+    band(head,gold,.23,.116,.05);
+    shape(head,"#a52332",0,.17,.15,.026,.038,.013);
+  }
   shape(head,gold,0,.098,.129,.021,.035,.008);
   shape(head,"#ee632d",0,.051,.129,.008,.026,.005);
   if(!hero)shape(head,hair,0,-.124,.064,.109,elder?.176:.059,.078);
