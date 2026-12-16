@@ -1,5 +1,9 @@
 # Unreal Engine Build Status
 
+## 2026-12-16
+
+BLOCKED at ProjectDharmaModuleRules.dll with Windows Application Control 0x800711C7. See ../BUILD_LOG.md and ../NEXT_TASK.md. No compiled project modules, native automation results or packaged game were produced.
+
 ## Verified
 - Unreal source project shell: created
 - C++ character, AI, boss, save, game-mode, quest, chapter, and world-checkpoint foundations: created

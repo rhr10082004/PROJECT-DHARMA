@@ -22,6 +22,8 @@ class PROJECTDHARMA_API APDCompanionCharacter : public ACharacter
 
 public:
     APDCompanionCharacter();
+    virtual void BeginPlay() override;
+    UPROPERTY(EditAnywhere, Category="Identity") ERamaAppearanceStage AppearanceStage = ERamaAppearanceStage::RoyalTraining;
     virtual void Tick(float DeltaSeconds) override;
 
     UFUNCTION(BlueprintCallable, Category = "Companion") void SetCompanionStance(EPDCompanionStance NewStance);

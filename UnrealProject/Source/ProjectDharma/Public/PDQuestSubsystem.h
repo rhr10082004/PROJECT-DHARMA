@@ -14,6 +14,7 @@ class PROJECTDHARMA_API UPDQuestSubsystem : public UGameInstanceSubsystem
 
 public:
     UFUNCTION(BlueprintCallable) bool BeginQuest(UPDQuestData* Quest);
+    UFUNCTION(BlueprintPure) int32 GetActiveObjective(FName QuestId) const;
     UFUNCTION(BlueprintCallable) bool AdvanceObjective(FName QuestId);
     UFUNCTION(BlueprintCallable) bool HasCompletedQuest(FName QuestId) const;
     UFUNCTION(BlueprintCallable) TArray<FPDQuestProgress> GetAllProgress() const;

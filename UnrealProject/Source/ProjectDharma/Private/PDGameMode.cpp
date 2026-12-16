@@ -13,6 +13,7 @@
 #include "Misc/PackageName.h"
 #include "TimerManager.h"
 #include "PDRouteHUD.h"
+#include "PDFrontEnd.h"
 #include "GameFramework/PlayerController.h"
 
 APDGameMode::APDGameMode()
@@ -24,6 +25,75 @@ APDGameMode::APDGameMode()
 void APDGameMode::BeginPlay()
 {
     Super::BeginPlay();
+    const FString Map = UGameplayStatics::GetCurrentLevelName(this, true);
+    if (Map == TEXT("OpenWorld"))
+    {
+        if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+        {
+            if (PC->IsLocalController())
+            {
+                if (auto* Menu = CreateWidget<UPDFrontEnd>(PC, UPDFrontEnd::StaticClass()))
+                {
+                    Menu->AddToViewport(100);
+                }
+            }
+        }
+        return;
+    }
+    auto* Campaign = GetGameInstance()->GetSubsystem<UPDCampaignSubsystem>();
+    if (!Campaign) return;
+    TArray<AActor*> RouteMarkers;
+    UGameplayStatics::GetAllActorsWithTag(this, TEXT("Route1"), RouteMarkers);
+    if (!RouteMarkers.IsEmpty())
+    {
+        // A diagnostic level must never consume a pending campaign save or overwrite it.
+        Campaign->PendingChapter = 0;
+        Campaign->PendingSave = nullptr;
+        Campaign->bStartFresh = Campaign->bResumeCheckpoint = false;
+        if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+        {
+            PC->SetInputMode(FInputModeGameOnly());
+            PC->bShowMouseCursor = false;
+        }
+    }
+    if (Campaign->PendingChapter > 0)
+    {
+        const int32 Target = Campaign->PendingChapter;
+        const auto Info = Campaign->GetChapterInfo(Target);
+        const bool bDestination = FPackageName::GetShortName(Info.TargetMapPath) == Map;
+        Campaign->PendingChapter = 0;
+        if (bDestination)
+        {
+            if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+            {
+                PC->SetInputMode(FInputModeGameOnly());
+                PC->bShowMouseCursor = false;
+            }
+            if (Campaign->bStartFresh)
+            {
+                StartNewGame();
+            }
+            else if (Campaign->bResumeCheckpoint && Campaign->PendingSave)
+            {
+                ApplyProgress(Campaign->PendingSave.Get(), false);
+            }
+            else
+            {
+                if (const UPDSaveGame* Saved = Campaign->PendingSave.Get())
+                {
+                    Campaign->RestoreCampaignState(Saved->Chapter, Saved->UnlockedChapters, Saved->CompletedChapters);
+                }
+                LaunchChapter(Target);
+            }
+        }
+        Campaign->PendingSave = nullptr;
+        Campaign->bStartFresh = Campaign->bResumeCheckpoint = false;
+    }
+    if (RouteMarkers.IsEmpty())
+    {
+        if (Map == TEXT("L_Ayodhya")) BeginRoyalEducation();
+        return;
+    }
     // Walkthrough maps are isolated from the story campaign and its autosave.
     for (int32 Stop = 1; Stop <= 3; ++Stop)
     {
@@ -33,9 +103,6 @@ void APDGameMode::BeginPlay()
         if (Found.Num() != 1 || Found[0]->Tags.Num() < 2) return;
         RouteStops.Add(TWeakObjectPtr<AActor>(Found[0]));
     }
-    const auto* Campaign = GetGameInstance()->GetSubsystem<UPDCampaignSubsystem>();
-    if (!Campaign) return;
-    const FString Map = UGameplayStatics::GetCurrentLevelName(this, true);
     for (const auto& Chapter : Campaign->GetAllChapters())
     {
         if (FPackageName::GetShortName(Chapter.TargetMapPath) != Map) continue;

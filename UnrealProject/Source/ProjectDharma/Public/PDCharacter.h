@@ -1,12 +1,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "InputCoreTypes.h"
 #include "GameFramework/Character.h"
 #include "PDCombatTypes.h"
 #include "PDCharacter.generated.h"
 
 class USpringArmComponent;
 class UCameraComponent;
+class UEnhancedInputLocalPlayerSubsystem;
 class UInputMappingContext;
 class UInputAction;
 class UPDAttributes;
@@ -40,6 +42,10 @@ class PROJECTDHARMA_API APDCharacter : public ACharacter
 public:
     APDCharacter();
     virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    virtual void UnPossessed() override;
+    UFUNCTION(BlueprintCallable, Category="Input") bool RemapDesktopKey(FName Binding, FKey NewKey);
+    UFUNCTION(BlueprintCallable, Category="Input") void ResetDesktopKeys();
     virtual void Tick(float DeltaSeconds) override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
@@ -194,6 +200,16 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat") TObjectPtr<APDAICharacter> LockedTarget;
 
 protected:
+    UPROPERTY(EditDefaultsOnly, Category="Identity") TObjectPtr<class UPDCharacterRoster> Roster;
+    uint32 AppearanceRequest = 0;
+    void RefreshAppearance();
+    void ConfigureDesktopInput();
+    void DetachDesktopInput();
+    TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> InputOwner;
+    UPROPERTY(Transient) TObjectPtr<UInputMappingContext> RuntimeMapping;
+    UPROPERTY(Transient) TMap<FName, TObjectPtr<UInputAction>> ExtraActions;
+    TMap<FName, FKey> ActiveDesktopKeys;
+
     void Move(const struct FInputActionValue& Value);
     void Look(const struct FInputActionValue& Value);
     void SprintStarted();

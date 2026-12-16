@@ -11,6 +11,7 @@ class PROJECTDHARMA_API APDGameMode : public AGameModeBase
 
 public:
     APDGameMode();
+    bool TryRoyalScene(class APDCharacter* Player, AActor* HitActor = nullptr);
     virtual void BeginPlay() override;
 
     UFUNCTION(BlueprintCallable, Category = "Campaign") void StartNewGame();
@@ -28,6 +29,12 @@ public:
 
 private:
     friend class APDRouteHUD;
+    void BeginRoyalEducation();
+    int32 GetRoyalStep() const;
+    FString GetRoyalCaption() const;
+    bool bRoyalEducation = false;
+    FString DialogueLine;
+    double DialogueUntil = 0.0;
     bool bWalkthrough = false;
     FString RouteTitle;
     void CheckRoute();

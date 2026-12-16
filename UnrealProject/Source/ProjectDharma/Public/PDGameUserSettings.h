@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "InputCoreTypes.h"
 #include "GameFramework/GameUserSettings.h"
 #include "PDGameUserSettings.generated.h"
 
@@ -36,6 +37,7 @@ public:
     UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Graphics") bool bEnableMotionBlur = false;
     UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Graphics") bool bEnableTSR = true;
 
+    UPROPERTY(Config) TMap<FName, FKey> DesktopOverrides;
     UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Controls") float MouseSensitivityX = 1.f;
     UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Controls") float MouseSensitivityY = 1.f;
     UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Controls") float AimSensitivity = 0.72f;

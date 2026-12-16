@@ -1,4 +1,6 @@
 #include "PDProjectile.h"
+#include "PDGameMode.h"
+#include "PDCharacter.h"
 #include "PDAICharacter.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -81,6 +83,13 @@ void APDProjectile::OnProjectileHit(UPrimitiveComponent* HitComponent, AActor* O
         return;
     }
 
+    if (APDCharacter* Player = Cast<APDCharacter>(GetInstigator()))
+    {
+        if (auto* Mode = GetWorld()->GetAuthGameMode<APDGameMode>())
+        {
+            Mode->TryRoyalScene(Player, OtherActor);
+        }
+    }
     if (APDAICharacter* Enemy = Cast<APDAICharacter>(OtherActor))
     {
         const bool bHeadshot = Hit.BoneName.ToString().Contains(TEXT("head"), ESearchCase::IgnoreCase)

@@ -20,3 +20,9 @@ The forest uses Poly Haven's 1K diffuse and OpenGL normal maps for [Forest Groun
 | `Enemy.glb` (`RobotExpressive`) | [Three.js example](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive); Tomas Laulhe (Quaternius), Don McCurdy | CC0 1.0 | Legacy Three.js browser prototype only (excluded from native Unreal deliverables) |
 
 No proprietary assets from reference titles (*GTA VI*, *Black Myth: Wukong*, *God of War Ragnarök*, *Valorant*) are copied or included.
+
+## 2026-12-16 additions
+
+- Sarayu at Dawn is an original instrumental loop synthesized for this project by UnrealProject/Scripts/render_score.py with NumPy and no sampled recordings. The 32-second stereo PCM file at public/assets/sarayu-at-dawn.wav is used by the browser menu and is the source for the native SoundWave import.
+- The native importer uses the four existing Poly Haven CC0 color and normal map pairs listed above. It converts the normal map green channel for Unreal. Roughness constants are authored estimates. Native material rendering remains unverified.
+- The two files in UnrealProject/DesignReferences/Rejected are browser screenshots from this project. They are excluded from runtime content.

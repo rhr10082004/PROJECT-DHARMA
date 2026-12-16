@@ -21,6 +21,13 @@ bool UPDQuestSubsystem::BeginQuest(UPDQuestData* Quest)
     return true;
 }
 
+int32 UPDQuestSubsystem::GetActiveObjective(FName QuestId) const
+{
+    const auto* Entry = ProgressByQuest.Find(QuestId);
+    return Entry && Entry->State == EPDQuestState::Active && Entry->CurrentObjective >= 0 &&
+        Entry->CurrentObjective < Entry->ObjectiveCount ? Entry->CurrentObjective : INDEX_NONE;
+}
+
 bool UPDQuestSubsystem::AdvanceObjective(FName QuestId)
 {
     FPDQuestProgress* Progress = ProgressByQuest.Find(QuestId);

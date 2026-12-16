@@ -1,5 +1,9 @@
 # Visual Validation — PROJECT DHARMA (RAMAYANA)
 
+## 2026-12-16
+
+Unreal could not launch. No native screenshots or comparisons are claimed. The seven supplied source images matched their SHA-256 manifest. The Rejected folder now contains the earlier browser arrival and gameplay captures from before the palace revision. These are negative references only. The standalone character sheets and dedicated Kishkindha, Lanka and Rama Setu images remain missing.
+
 Evidence directory: `UnrealProject/Saved/VisualValidation/`
 
 ## Visual Target Checklist (DesignReferences)

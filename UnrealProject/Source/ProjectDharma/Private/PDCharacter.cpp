@@ -1,4 +1,5 @@
 #include "PDCharacter.h"
+#include "PDGameMode.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/CameraShakeBase.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -7,6 +8,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
+#include "InputAction.h"
 #include "InputActionValue.h"
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -115,21 +117,6 @@ void APDCharacter::BeginPlay()
     }
 
     SetPlayableCharacterIdentity(CharacterIdentity, RamaAppearanceStage);
-
-    if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
-    {
-        if (ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer())
-        {
-            if (UEnhancedInputLocalPlayerSubsystem* InputSubsystem =
-                LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
-            {
-                if (DefaultMapping)
-                {
-                    InputSubsystem->AddMappingContext(DefaultMapping, 0);
-                }
-            }
-        }
-    }
 }
 
 void APDCharacter::SetPlayableCharacterIdentity(EPDCharacterIdentity NewIdentity, ERamaAppearanceStage Stage)
@@ -153,6 +140,7 @@ void APDCharacter::SetPlayableCharacterIdentity(EPDCharacterIdentity NewIdentity
         break;
     }
 
+    RefreshAppearance();
     OnCharacterIdentityChanged(CharacterIdentity, RamaAppearanceStage);
 }
 
@@ -210,7 +198,11 @@ void APDCharacter::Tick(float DeltaSeconds)
 void APDCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
     Super::SetupPlayerInputComponent(PlayerInputComponent);
-    if (!DefaultMapping)
+    if (Cast<UEnhancedInputComponent>(PlayerInputComponent))
+    {
+        ConfigureDesktopInput();
+    }
+    if (!DefaultMapping || !Cast<UEnhancedInputComponent>(PlayerInputComponent))
     {
         PlayerInputComponent->BindAxis(TEXT("MoveForward"), this, &APDCharacter::MoveForward);
         PlayerInputComponent->BindAxis(TEXT("MoveRight"), this, &APDCharacter::MoveRight);
@@ -253,7 +245,19 @@ void APDCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
     {
         if (MoveAction) Enhanced->BindAction(MoveAction, ETriggerEvent::Triggered, this, &APDCharacter::Move);
         if (LookAction) Enhanced->BindAction(LookAction, ETriggerEvent::Triggered, this, &APDCharacter::Look);
-        if (JumpAction) Enhanced->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
+        if (JumpAction)
+        {
+            Enhanced->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
+            Enhanced->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+        }
+        if (RuntimeMapping)
+        {
+            Enhanced->BindAction(ExtraActions.FindChecked(TEXT("Confirm")).Get(), ETriggerEvent::Started, this, &APDCharacter::OnConfirmPressed);
+            Enhanced->BindAction(ExtraActions.FindChecked(TEXT("Astra1")).Get(), ETriggerEvent::Started, this, &APDCharacter::InvokeAstraSlot1);
+            Enhanced->BindAction(ExtraActions.FindChecked(TEXT("Astra2")).Get(), ETriggerEvent::Started, this, &APDCharacter::InvokeAstraSlot2);
+            Enhanced->BindAction(ExtraActions.FindChecked(TEXT("Astra3")).Get(), ETriggerEvent::Started, this, &APDCharacter::InvokeAstraSlot3);
+            Enhanced->BindAction(ExtraActions.FindChecked(TEXT("Astra4")).Get(), ETriggerEvent::Started, this, &APDCharacter::InvokeAstraSlot4);
+        }
         if (SprintAction) Enhanced->BindAction(SprintAction, ETriggerEvent::Started, this, &APDCharacter::SprintStarted);
         if (SprintAction) Enhanced->BindAction(SprintAction, ETriggerEvent::Completed, this, &APDCharacter::SprintStopped);
         if (CrouchAction) Enhanced->BindAction(CrouchAction, ETriggerEvent::Started, this, &APDCharacter::ToggleCrouchAction);
@@ -663,6 +667,10 @@ void APDCharacter::InteractPressed()
 
     if (GetWorld())
     {
+        if (auto* Mode = GetWorld()->GetAuthGameMode<APDGameMode>())
+        {
+            if (Mode->TryRoyalScene(this)) return;
+        }
         for (TActorIterator<APDLivingWorldNPC> It(GetWorld()); It; ++It)
         {
             APDLivingWorldNPC* NPC = *It;
@@ -888,14 +896,13 @@ void APDCharacter::FireRangedAttack(float ChargeAlpha)
         return;
     }
 
+    if (Stamina < EquippedWeapon->StaminaCostLight || (!InventoryComponent && RangedAmmo <= 0)) return;
     if (InventoryComponent && !InventoryComponent->ConsumeArrow(SelectedArrowType))
     {
         bArrowNocked = false;
         return;
     }
     RangedAmmo = InventoryComponent ? InventoryComponent->GetArrowCount(SelectedArrowType) : FMath::Max(0, RangedAmmo - 1);
-    if (Stamina < EquippedWeapon->StaminaCostLight) return;
-
     Stamina -= EquippedWeapon->StaminaCostLight;
     StaminaRecoveryAllowedAt = GetWorld()->GetTimeSeconds() + 0.75f;
     CombatState = EPDCombatState::LightAttack;

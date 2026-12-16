@@ -9,7 +9,21 @@ void APDRouteHUD::DrawHUD()
 {
     Super::DrawHUD();
     const auto* Mode = GetWorld()->GetAuthGameMode<APDGameMode>();
-    if (!Canvas || !Mode || !Mode->bWalkthrough || !PlayerOwner) return;
+    if (!Canvas || !Mode || !PlayerOwner) return;
+    if (Mode->bRoyalEducation)
+    {
+        const FString Caption = Mode->GetRoyalCaption();
+        if (Caption.IsEmpty()) return;
+        float Width = 0.f, Height = 0.f;
+        GetTextSize(Caption, Width, Height);
+        const float FontScale = FMath::Min(1.5f, Canvas->SizeX * .9f / FMath::Max(1.f, Width));
+        const float X = (Canvas->SizeX - Width * FontScale) * .5f;
+        const float Y = Canvas->SizeY * .86f;
+        DrawRect(FLinearColor(.02f,.012f,.004f,.85f), X-12,Y-10,Width*FontScale+24,Height*FontScale+20);
+        DrawText(Caption, FLinearColor(1.f,.84f,.58f), X,Y,nullptr,FontScale);
+        return;
+    }
+    if (!Mode->bWalkthrough) return;
 
     const float Scale = FMath::Clamp(Canvas->SizeX / 1280.f, 0.7f, 1.6f);
     const FLinearColor Gold(1.f, 0.72f, 0.27f);

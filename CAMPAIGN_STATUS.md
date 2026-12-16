@@ -1,5 +1,9 @@
 # Campaign Status — PROJECT DHARMA (THE JOURNEY OF RAMA)
 
+## 2026-12-16 native campaign
+
+Chapter 1 has source logic for Vashishtha's lesson, Lakshmana's invitation, the lotus trial, Vishwamitra's request, Kausalya's farewell and departure. The sequence reads quest progress, awards XP and attempts an autosave at each accepted event. It requires L_Ayodhya, a companion, tagged actors, a cinematic and licensed character assets. None of the ten native chapters has been validated in game. Browser story beats and route data are separate.
+
 Status legend: `NOT STARTED` | `IN PROGRESS` | `IMPLEMENTED` | `COMPILED` | `TESTED` | `BLOCKED`
 
 | Chapter | Title | Region | Playable Lead(s) | C++ Data / Quest / Progression | 3D Map, Characters & Cinematics | Status |

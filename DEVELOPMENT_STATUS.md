@@ -1,5 +1,13 @@
 # Development Status
 
+## 2026-12-16 current checkpoint
+
+Native UE 5.9 source only. Added an original-poster menu, score import, validated chapter travel requests, desktop input bindings and persisted remap methods, player and companion rig loading, four material import recipes and the Ayodhya education sequence. Windows rejected the build rules assembly before any C++ compilation. These features have no native runtime evidence. The Content directory contains no production maps or character assets.
+
+The separate browser showcase at https://project-dharma-five.vercel.app now opens on the owner poster. Enter opens the menu and starts the score. Continue uses the automatic story checkpoint. Load Game uses the manual save. Chapter selection reads both slots. Exit returns to the title in browsers. Commit 44cd717 passed a production build, 19 unit tests and two browser tests.
+
+## Earlier development notes
+
 ## Implemented
 - Next.js website and playable route
 - User-supplied Ramayana campaign key art displayed unchanged on the landing page

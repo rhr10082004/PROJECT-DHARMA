@@ -27,6 +27,12 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Campaign") int32 CurrentChapterNumber = 1;
     UPROPERTY(BlueprintAssignable, Category = "Campaign") FPDChapterChanged OnChapterChanged;
 
+    // Only held across level travel. Never persist an unconfirmed menu selection.
+    UPROPERTY(Transient) TObjectPtr<class UPDSaveGame> PendingSave;
+    int32 PendingChapter = 0;
+    bool bStartFresh = false;
+    bool bResumeCheckpoint = false;
+
 private:
     UPROPERTY() TArray<FPDCampaignChapterSummary> Chapters;
 };

@@ -1,5 +1,14 @@
 # Build Log
 
+## 2026-12-16 native verification
+
+UE 5.9.0 build 61469031, Visual Studio 2022 Build Tools with x64 C++ and Windows SDK 10.0.26100.0 detected. The Development editor build stopped at the generated rules assembly. Code Integrity confirmed a signing policy rejection. UBT then encountered a file-in-use exception. No editor import, compilation, automation, runtime or package was produced.
+
+- D:\GameDevelopment\BuildLogs\UBT_ProjectDharmaEditor_Development_20261216_215929.log
+- D:\GameDevelopment\BuildLogs\UBT_ProjectDharmaEditor_Development_20261216_220924.log
+
+Further changes to the character roster and education sequence received offline checks only. The build helper now selects the game target for Shipping and the editor target for Development. Building a target does not cook or package the project.
+
 ## 2026-12-15 — Native editor retries
 
 Both Development builds stopped before C++ compilation. Windows Code Integrity event 3077 at 00:33:17 identified ProjectDharmaModuleRules.dll and policy {0283ac0f-fff1-49ae-ada1-8a933130cad6}. UBT reported 0x800711C7 followed by a sharing violation on regeneration. The retry after save and campaign changes produced the same errors. No policy changes were made.

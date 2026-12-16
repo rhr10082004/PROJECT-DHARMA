@@ -14,7 +14,7 @@ This manifest inventories all owner-supplied visual targets and maps them to the
 | `REF_04_Lanka_Archery_Combat.png` | `Gameplay/REF_08_Lanka_Archery_Combat.png` | `863AB0945FE93B99EC6BCD54B1873F55EFD896E13A8E13ECE9F6E74C4578B6ED` | Over-the-shoulder archery combat with glowing celestial bow and arrow aiming across dusty battlefield toward golden Lanka citadel | Chapter 9 | Rama / Lanka Battlefield & Citadel | Ornate celestial bow, glowing arrow VFX (Niagara), war elephants, massed army formations, smoke/fire/dust | AVAILABLE |
 | `REF_06_Forest_Visual_Quality_Target.png` | `Gameplay/AdditionalGameplay/REF_06_Forest_Visual_Quality_Target.png` | `A65472F205DA9D82793BEADCD83750AF8C5FC5D72FC88A250D987266338BE9AF` | Photoreal atmospheric forest trail quality benchmark with mossy boulders, gnarled roots, shrine fire, and misty backlight | Chapter 2, Chapter 4, Chapter 5 | Forest Exploration Benchmark | Megascans-grade rocky forest ground cover, volumetric mist, directional sun shafts | AVAILABLE |
 
-## Missing Reference Images (Not Present in Workspace)
+## Additional references and missing images
 
 | Intended Filename | Description | Intended Chapter(s) | Character / Environment | Status |
 |---|---|---|---|---|
@@ -26,5 +26,5 @@ This manifest inventories all owner-supplied visual targets and maps them to the
 | `Environments/REF_04_Kishkindha.png` | Dedicated Kishkindha mountain/cave kingdom concept | Chapter 6 | Kishkindha | MISSING |
 | `Environments/REF_05_Lanka.png` | Dedicated Lanka architectural concept | Chapters 7, 9 | Lanka | MISSING (partial visual ref in `REF_02`, `REF_04`, `REF_05`) |
 | `Environments/REF_06_Rama_Setu.png` | Dedicated Rama Setu coastal bridge concept | Chapter 8 | Southern Coast & Rama Setu | MISSING |
-| `Rejected/REF_09_Rejected_Prototype.png` | Rejected browser prototype screenshot (negative reference) | N/A | Negative quality benchmark | MISSING |
-| `Rejected/REF_10_Latest_Rejected_Prototype.png` | Latest rejected browser prototype screenshot (negative reference) | N/A | Negative quality benchmark | MISSING |
+| `Rejected/REF_09_Browser_liveintro.jpg` | Pre-palace browser capture (liveintro) | Ayodhya | Negative reference only | AVAILABLE |
+| `Rejected/REF_10_Browser_live.jpg` | Pre-palace browser capture (live) | Ayodhya | Negative reference only | AVAILABLE |

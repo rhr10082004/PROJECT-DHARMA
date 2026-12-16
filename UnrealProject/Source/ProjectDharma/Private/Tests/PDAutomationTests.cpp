@@ -7,6 +7,7 @@
 #include "PDQuestSubsystem.h"
 #include "PDInventoryComponent.h"
 #include "PDSaveGame.h"
+#include "PDCharacterRoster.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPDCampaignChaptersTest, "ProjectDharma.Campaign.TenChaptersSeeded",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -70,8 +71,15 @@ bool FPDQuestAndDharmaTest::RunTest(const FString& Parameters)
 
     TestTrue(TEXT("Begin valid quest"), Quests->BeginQuest(Q1));
     TestTrue(TEXT("Advance objective 1"), Quests->AdvanceObjective(TEXT("rama-birth")));
+    TestEqual(TEXT("Active step advances once"), Quests->GetActiveObjective(TEXT("rama-birth")), 1);
+    const auto TrainingSave = Quests->GetAllProgress();
+    Quests->RestoreProgress({});
+    TestEqual(TEXT("No step before initialization"), Quests->GetActiveObjective(TEXT("rama-birth")), INDEX_NONE);
+    Quests->RestoreProgress(TrainingSave);
+    TestEqual(TEXT("Restoring does not repeat an earlier lesson"), Quests->GetActiveObjective(TEXT("rama-birth")), 1);
     TestFalse(TEXT("Quest not yet completed"), Quests->HasCompletedQuest(TEXT("rama-birth")));
     TestTrue(TEXT("Advance objective 2"), Quests->AdvanceObjective(TEXT("rama-birth")));
+    TestEqual(TEXT("Completed lessons have no active step"), Quests->GetActiveObjective(TEXT("rama-birth")), INDEX_NONE);
     TestTrue(TEXT("Quest completed"), Quests->HasCompletedQuest(TEXT("rama-birth")));
 
     Quests->RestoreProgress({});
@@ -92,5 +100,24 @@ bool FPDQuestAndDharmaTest::RunTest(const FString& Parameters)
     UPDDharmaBalance* Dharma = NewObject<UPDDharmaBalance>(Instance);
     Dharma->RecordDharmaAction(70.f, TEXT("Protected Vishwamitra yajna"));
     TestEqual(TEXT("Alignment becomes Guardian"), Dharma->GetAlignmentPath(), EPDAlignmentPath::Guardian);
+    return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPDCharacterRosterTest, "ProjectDharma.Characters.StageSelection",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPDCharacterRosterTest::RunTest(const FString& Parameters)
+{
+    auto* Roster = NewObject<UPDCharacterRoster>();
+    Roster->Members.SetNum(2);
+    Roster->Members[0].bAllStages = true;
+    Roster->Members[1].Stage = ERamaAppearanceStage::ForestExile;
+    TestTrue(TEXT("Exile costume overrides default"), Roster->FindAppearance(EPDCharacterIdentity::Rama,
+        ERamaAppearanceStage::ForestExile) == &Roster->Members[1]);
+    TestTrue(TEXT("Young prince falls back to Rama only"), Roster->FindAppearance(EPDCharacterIdentity::Rama,
+        ERamaAppearanceStage::YoungPrince) == &Roster->Members[0]);
+    TestNull(TEXT("Hanuman cannot inherit Rama's rig"), Roster->FindAppearance(EPDCharacterIdentity::Hanuman,
+        ERamaAppearanceStage::AllianceLeader));
     return true;
 }
