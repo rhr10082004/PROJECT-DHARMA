@@ -39,6 +39,9 @@ void UPDKnowledgeSubsystem::SeedLoreEntries()
     AddEntry(TEXT("ravana"), TEXT("Ravana"), EPDKnowledgeCategory::Character,
         TEXT("Learned yet pride-blinded ten-headed sovereign of Lanka whose choices bring catastrophe upon his realm."),
         TEXT("Valmiki Ramayana — Aranya through Yuddha Kanda."), true, false);
+    AddEntry(TEXT("tataka"), TEXT("Tataka and the silent forest"), EPDKnowledgeCategory::Character,
+        TEXT("Vishwamitra tells Rama of Tataka and her son Maricha. When dust hides the path, Rama and Lakshmana can no longer trust their sight. After the battle the sage entrusts Rama with celestial knowledge."),
+        TEXT("Valmiki Ramayana, Bala Kanda 24-27. The dust and falling stones come from the telling. The echo zones and timing are original game mechanics."), true, false);
     AddEntry(TEXT("astras"), TEXT("Celestial Astras"), EPDKnowledgeCategory::DivineWeapon,
         TEXT("Sacred mantra-invoked weapons bestowed by Sage Vishwamitra and Agastya, governed by strict spiritual discipline."),
         TEXT("Traditional epic cosmology; gameplay energy/cooldown balancing is an original adaptation."), false, false);

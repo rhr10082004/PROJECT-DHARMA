@@ -1,0 +1,62 @@
+{
+  "forest_ground_04": {
+    "Diffuse.jpg": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+    "nor_dx.jpg": "1fc4c66911372a9f5a7ddd9960e95df4e4494152afdc7e0fd43e6ede967d754b",
+    "arm.jpg": "a6086cb5611fabcc3dd4c9ac74bcf6cf8ed5d07e136ebe51255a5a3bea9e42c6",
+    "Displacement.jpg": "2ab943aedc87e4f258db43365c65d9cb834923c85817bc8fc8262397014a35a5"
+  },
+  "root_cluster_01": {
+    "root_cluster_01.gltf": "717260412178f3f6acf35807aee807d9eafc24334dbf50a0bedbaee3edf6c473",
+    "textures/root_cluster_01_nor_gl_2k.jpg": "d9727aae2d3a3b5a6823a255635a16a1c332758ddf51da851f237662799bb972",
+    "textures/root_cluster_01_arm_2k.jpg": "c3b50240f0bb5c566cfd2979d0ba2500f7b9eb409eb6a4b2fb6d199b4b60cc3e",
+    "textures/root_cluster_01_diff_2k.jpg": "c507a97e770a69023cc8f73faada0ca40c69c4be23b96e91f2aca198de79186f",
+    "root_cluster_01.bin": "8f91654c0b72edf978082e8edf97bf3f0cde72027a8a4d8d5e6c1b84231b5f93"
+  },
+  "rock_moss_set_01": {
+    "rock_moss_set_01.gltf": "794beaf2f4dc0ab155114f286049dc912a8f3287520965ca8bf6bb0d821ae3e2",
+    "rock_moss_set_01.bin": "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e",
+    "textures/rock_moss_set_01_diff_2k.jpg": "bdee6da8baba67bd7e85e414e669cd46aab9afaf755114fb5163f0e68775c3d6",
+    "textures/rock_moss_set_01_nor_gl_2k.jpg": "f11c238a203eebd5e82da3a50468040a78d25fd2e46783c4ad79b1022b144c0d",
+    "textures/rock_moss_set_01_rough_2k.jpg": "a05a8bd9f2563cf55b738484b894671df7b2391aa02d66451366c5ad38077cd2"
+  },
+  "dead_tree_trunk": {
+    "dead_tree_trunk.gltf": "63133e2cd4c8c9d08114ef158284403ba4fad802b7f1162f73a8323b509a1b53",
+    "textures/dead_tree_trunk_diff_2k.jpg": "57b3f04a2b9b1017abfefbbca1b5d4f5421960fefd964a0b9dd4036be4d58d0c",
+    "textures/dead_tree_trunk_arm_2k.jpg": "f244cfbfab760d877980065593710f74947bb70eac9d47d9a189537d23ba1f6b",
+    "textures/dead_tree_trunk_nor_gl_2k.jpg": "9447959386aa3ee0e3552bd095c3dbbcb13c58cc6a87cb4b51cc4517b695040c",
+    "dead_tree_trunk.bin": "c1ac6b3195246e8647a28eee2fbfdd4712a045c7cf2dcb4f5abcc2d40a446ca6"
+  },
+  "fern_02": {
+    "fern_02.gltf": "50540d37531f93fd693d5340d5b3095c9d6d2834fa05c74bea797d54f290cb6a",
+    "textures/fern_02_diff_2k.jpg": "9ee18172170728050871772e2cd6d8d37b52f9138e61b49b04486623f9caf84b",
+    "textures/fern_02_arm_2k.jpg": "1eaf9bd29e2d83a77ca5d89bdddebcd9216b8b4ba244644580fe5b89bbe713f1",
+    "fern_02.bin": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c",
+    "textures/fern_02_nor_gl_2k.jpg": "dfe1ac4a428d21f7c134411500177d66b8dd800c8fec6f0040c50f44414a777b"
+  },
+  "island_tree_02": {
+    "island_tree_02.gltf": "134b85d69f89fa6ad84555999ea02ae28ddf4713d4672e18e03d5917fd43ae62",
+    "textures/island_tree_02_nor_gl_2k.jpg": "3b088058cd9c8759f1ee223fad90f860257f574ae2ba7401cd4982c687b853cf",
+    "textures/island_tree_02_diff_2k.jpg": "2ca2706adc5bde6bc46fa4a4680041a1797cf6684a31629259559935a97e0057",
+    "textures/island_tree_02_arm_2k.jpg": "89e20810f614231578314846acff92821249f4124f4aa6e2f630df45d7acb6b2",
+    "textures/island_tree_02_leaves_nor_gl_2k.jpg": "efa74b8b59a7466a295bf210505560002990183817b6c33663f3ec0dd438dd73",
+    "textures/island_tree_02_leaves_diff_2k.jpg": "e5c56ca13525aed76572852da5f69ae87cbee9e15abe2e1eff23adf92975f14a",
+    "textures/island_tree_02_leaves_arm_2k.jpg": "cf4d604711d955d74a13b656bdbf840015ac38a71e24821849efade730634cc6",
+    "textures/island_tree_02_branches_nor_gl_2k.jpg": "e4cac77b4f35ad47ba4fcdb9061f91acf3318d9889dd259cb5e6e132b0ab60c7",
+    "textures/island_tree_02_branches_diff_2k.jpg": "52cb2c660983836249e3f31ad286ca1bab8033e93070569b23e1867e3ae70b4d",
+    "textures/island_tree_02_branches_arm_2k.jpg": "a39d8291ba54adf1ca42f15abe2f622d0ac59fb13c87087a0fabc755b91dfee8",
+    "island_tree_02.bin": "427d69ccc1ea12d1fb9c6af89691563b4a097f39a6f34c15be6e45ef5e5fd4ce"
+  },
+  "island_tree_01": {
+    "island_tree_01.gltf": "6024cf385e9e0add29030925f8b891de264b813948f1cb9fb95633e256f50dc7",
+    "textures/island_tree_01_nor_gl_2k.jpg": "d93014f038fc2dfab942ec89cfc1679345bad2a279a0be63fbe58ef0817900b5",
+    "textures/island_tree_01_diff_2k.jpg": "08df798e0cadae17359d480bfda1dba59f757a7b1d03e288d3360c289dd28f78",
+    "textures/island_tree_01_arm_2k.jpg": "c9754d0a62cb6d97eb9bf0f82effbdd81cfba613ba451a27054438e2eba8188f",
+    "textures/island_tree_01_leaves_nor_gl_2k.jpg": "efa74b8b59a7466a295bf210505560002990183817b6c33663f3ec0dd438dd73",
+    "textures/island_tree_01_leaves_diff_2k.jpg": "e5c56ca13525aed76572852da5f69ae87cbee9e15abe2e1eff23adf92975f14a",
+    "textures/island_tree_01_leaves_arm_2k.jpg": "cf4d604711d955d74a13b656bdbf840015ac38a71e24821849efade730634cc6",
+    "textures/island_tree_01_branches_nor_gl_2k.jpg": "e4cac77b4f35ad47ba4fcdb9061f91acf3318d9889dd259cb5e6e132b0ab60c7",
+    "textures/island_tree_01_branches_diff_2k.jpg": "52cb2c660983836249e3f31ad286ca1bab8033e93070569b23e1867e3ae70b4d",
+    "textures/island_tree_01_branches_arm_2k.jpg": "a39d8291ba54adf1ca42f15abe2f622d0ac59fb13c87087a0fabc755b91dfee8",
+    "island_tree_01.bin": "1faa817b46e24ed6fc90d3ec72188a0dc5ac75e82c89b3dd3c5fdaecf7cc005c"
+  }
+}

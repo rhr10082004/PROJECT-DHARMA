@@ -67,6 +67,7 @@ void APDBossCharacter::UpdateBossPhase()
 
 FPDCombatHitInfo APDBossCharacter::ApplyCombatDamage(float Damage, float InPoiseDamage, AActor* Source, const FVector& HitPoint, bool bIsRanged)
 {
+    if (AIState == EPDAIState::Death) return {};
     if (!bIntroPlayed)
     {
         BeginBossEncounter();
@@ -84,7 +85,7 @@ FPDCombatHitInfo APDBossCharacter::ApplyCombatDamage(float Damage, float InPoise
             const FString BossId = BossData && !BossData->BossId.IsNone()
                 ? BossData->BossId.ToString()
                 : EnemyDisplayName.ToString();
-            GameMode->RecordBossDefeated(BossId);
+            GameMode->RecordBossDefeated(EncounterId.IsNone() ? BossId : EncounterId.ToString());
         }
     }
     else

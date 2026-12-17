@@ -1,5 +1,12 @@
 # Visual Validation — PROJECT DHARMA (RAMAYANA)
 
+## 2026-12-17 | Tataka forest
+
+The [official site](https://www.heishenhua.com/) and [Steam media](https://store.steampowered.com/app/2358720/Black_Myth_Wukong/) were consulted for visual study. In the Gamescom ONL 2023 trailer, side light separates cloth from grass near 00:21, wet fur catches reflections near 00:51, impact particles clear quickly around 01:18, and strong background color separates the arena silhouette near 01:39. No benchmark media is included in game content.
+
+For REF_06, compare the dark overhead canopy and mossy foreground against the bright gap beyond the path. Check that Rama and Lakshmana remain distinct at walking distance, the river reflects the sky and both echo warnings are readable through effects. Capture matched views in UnrealProject/Saved/VisualValidation after the editor runs. No Unreal captures or visual sign-off yet.
+
+
 ## 2026-12-16
 
 Unreal could not launch. No native screenshots or comparisons are claimed. The seven supplied source images matched their SHA-256 manifest. The Rejected folder now contains the earlier browser arrival and gameplay captures from before the palace revision. These are negative references only. The standalone character sheets and dedicated Kishkindha, Lanka and Rama Setu images remain missing.

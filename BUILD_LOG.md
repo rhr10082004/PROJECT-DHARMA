@@ -1,5 +1,10 @@
 # Build Log
 
+## 2026-12-17 | Tataka forest
+
+The December 16 editor retry ended with OtherCompilationError. Windows Application Control rejected ProjectDharmaModuleRules.dll (0x800711C7), followed by a file-in-use error. See D:/GameDevelopment/BuildLogs/UBT_ProjectDharmaEditor_Development_20261216_222000.log. Unreal C++ compilation did not start. Subsequent source and renderer changes remain unbuilt. No package was generated.
+
+
 ## 2026-12-16 native verification
 
 UE 5.9.0 build 61469031, Visual Studio 2022 Build Tools with x64 C++ and Windows SDK 10.0.26100.0 detected. The Development editor build stopped at the generated rules assembly. Code Integrity confirmed a signing policy rejection. UBT then encountered a file-in-use exception. No editor import, compilation, automation, runtime or package was produced.

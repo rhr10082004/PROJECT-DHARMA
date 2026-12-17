@@ -51,6 +51,7 @@ void APDAICharacter::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     if (AIState == EPDAIState::Death || !GetWorld()) return;
 
+    if (TickEncounter(DeltaSeconds)) return;
     const float Now = GetWorld()->GetTimeSeconds();
     if (AIState == EPDAIState::Stagger)
     {

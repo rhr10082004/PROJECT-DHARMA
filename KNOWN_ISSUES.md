@@ -1,5 +1,12 @@
 # Known Issues
 
+## 2026-12-17 | Tataka forest
+
+The Windows administrator must resolve the rules DLL rejection through the approved policy process. The staging importer, glTF pivots, material channels, water carving, shadows, foliage cost, collision and navigation need in-editor verification. Terrain masks are generated for layer painting. The initial material uses only the uniform ground surface. Licensed character rigs, animations, cinematic sequences and a playable forest map remain absent.
+
+[Pixel Streaming](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-pixel-streaming-reference) requires a running Unreal process, suitable video encoder and signalling/WebRTC infrastructure. No streaming host or paid service has been provisioned. Vercel hosts the separate Next.js prototype.
+
+
 ## 2026-12-16 active issues
 
 - Code Integrity policy 0283ac0f-fff1-49ae-ada1-8a933130cad6 rejected the generated rules assembly with 0x800711C7. The second file access error is not evidence of a separate identified process.

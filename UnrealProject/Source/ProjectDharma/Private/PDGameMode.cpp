@@ -92,6 +92,12 @@ void APDGameMode::BeginPlay()
     if (RouteMarkers.IsEmpty())
     {
         if (Map == TEXT("L_Ayodhya")) BeginRoyalEducation();
+        // A standalone editor launch of an authored map has no pending menu request.
+        if (Map == TEXT("L_DandakaForest") && CurrentChapter != 2)
+        {
+            Campaign->RestoreCampaignState(2, {1,2}, {});
+            ApplyChapter(Campaign);
+        }
         return;
     }
     // Walkthrough maps are isolated from the story campaign and its autosave.
@@ -369,7 +375,15 @@ bool APDGameMode::LaunchChapter(int32 ChapterNumber)
 
 void APDGameMode::RecordBossDefeated(const FString& BossId)
 {
-    if (BossId.IsEmpty()) return;
+    if (BossId.IsEmpty() || DefeatedBosses.Contains(BossId)) return;
+    if (BossId == TEXT("tataka"))
+    {
+        if (auto* Journal = GetGameInstance()->GetSubsystem<UPDKnowledgeSubsystem>())
+        {
+            Journal->UnlockEntry(TEXT("tataka"));
+            Journal->UnlockEntry(TEXT("astras"));
+        }
+    }
     DefeatedBosses.AddUnique(BossId);
     AutoSaveCheckpoint(FString::Printf(TEXT("BossDefeated_%s"), *BossId));
 }

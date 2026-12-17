@@ -1,5 +1,6 @@
 #include "PDAstraComponent.h"
 #include "PDCharacter.h"
+#include "PDGameMode.h"
 #include "PDProjectile.h"
 #include "PDAICharacter.h"
 #include "Engine/World.h"
@@ -122,6 +123,11 @@ bool UPDAstraComponent::CanActivateAstraSlot(int32 SlotIndex) const
     if (OwnerChar->DivineEnergy < Astra->DivineEnergyCost) return false;
     if (!Astra->AllowedCharacters.IsEmpty() && !Astra->AllowedCharacters.Contains(OwnerChar->CharacterIdentity)) return false;
     if (OwnerChar->CurrentStoryChapter < Astra->RequiredChapter) return false;
+    if (OwnerChar->CurrentStoryChapter == 2 && OwnerChar->CharacterIdentity == EPDCharacterIdentity::Rama)
+    {
+        const auto* Mode = GetWorld()->GetAuthGameMode<APDGameMode>();
+        if (!Mode || !Mode->DefeatedBosses.Contains(TEXT("tataka"))) return false;
+    }
     return true;
 }
 

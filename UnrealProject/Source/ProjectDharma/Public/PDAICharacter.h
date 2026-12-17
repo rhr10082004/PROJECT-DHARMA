@@ -87,6 +87,7 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI") bool bExposedToFinisher = false;
 
 protected:
+    virtual bool TickEncounter(float) { return false; }
     void ExecuteMeleeOrRangedStrike(APawn* TargetPawn);
     void AdvancePatrol();
 

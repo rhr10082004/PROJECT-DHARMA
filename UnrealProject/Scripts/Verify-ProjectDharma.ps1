@@ -1,4 +1,4 @@
-param()
+param([switch]$CheckAyodhya)
 $ErrorActionPreference = "Stop"
 $Project = Join-Path (Split-Path $PSScriptRoot -Parent) "ProjectDharma.uproject"
 $Editor = "C:\Users\himmp\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
@@ -6,6 +6,9 @@ $LogRoot = "D:\GameDevelopment\BuildLogs"
 $Run = Get-Date -Format "yyyyMMdd_HHmmss"
 python -B (Join-Path $PSScriptRoot "check_sources.py")
 if ($LASTEXITCODE -ne 0) { throw "Source input validation failed" }
+
+python -B (Join-Path $PSScriptRoot "check_forest.py")
+if ($LASTEXITCODE -ne 0) { throw "Forest validation failed. See README for source preparation." }
 
 & (Join-Path $PSScriptRoot "Build-ProjectDharma.ps1") -Configuration Development
 if ($LASTEXITCODE -ne 0) { throw "Editor build failed. Import and automation were not started." }
@@ -26,6 +29,16 @@ if ($Tests.ExitCode -ne 0 -or $Summary.succeeded -lt 4 -or $Summary.failed -ne 0
     throw "Automation incomplete. Inspect $Report"
 }
 Write-Output "Automation report $Report"
+
+$Forest = Join-Path $PSScriptRoot "import_forest.py"
+$ForestLog = Join-Path $LogRoot "Forest_$Run.log"
+$Arguments = '"{0}" -ExecutePythonScript="{1}" -unattended -nosplash -abslog="{2}"' -f $Project, $Forest, $ForestLog
+$Stage = Start-Process -FilePath $Editor -ArgumentList $Arguments -WindowStyle Hidden -Wait -PassThru
+if ($Stage.ExitCode -ne 0 -or !(Select-String -LiteralPath $ForestLog -SimpleMatch "PD_FOREST_STAGING_PRESENT" -Quiet)) {
+    throw "Forest staging failed. Inspect $ForestLog"
+}
+Write-Output "Forest staging checks passed. Gameplay and visual review remain separate."
+if (!$CheckAyodhya) { return }
 
 $Check = Join-Path $PSScriptRoot "verify_ayodhya.py"
 $ContentLog = Join-Path $LogRoot "Ayodhya_$Run.log"

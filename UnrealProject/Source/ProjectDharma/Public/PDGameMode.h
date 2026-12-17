@@ -11,6 +11,7 @@ class PROJECTDHARMA_API APDGameMode : public AGameModeBase
 
 public:
     APDGameMode();
+    TWeakObjectPtr<class APDTataka> ForestBoss;
     bool TryRoyalScene(class APDCharacter* Player, AActor* HitActor = nullptr);
     virtual void BeginPlay() override;
 

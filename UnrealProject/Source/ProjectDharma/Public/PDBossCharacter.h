@@ -15,6 +15,7 @@ class PROJECTDHARMA_API APDBossCharacter : public APDAICharacter
 
 public:
     APDBossCharacter();
+    UPROPERTY(EditDefaultsOnly, Category="Boss") FName EncounterId;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss") TObjectPtr<UPDBossData> BossData;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss") int32 CurrentPhase = 1;

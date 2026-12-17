@@ -1,5 +1,12 @@
 # Campaign Status — PROJECT DHARMA (THE JOURNEY OF RAMA)
 
+## 2026-12-17 | Tataka forest
+
+The forest follows Vishwamitra's journey with Rama and Lakshmana. The working text is the English translation of the Valmiki Ramayana, Bala Kanda [26](https://valmikiramayan.net/utf8/baala/sarga26/balaroman26.htm) and [27](https://valmikiramayan.net/utf8/baala/sarga27/balaroman27.htm). Dust and stones inform Tataka's attacks. Vishwamitra's instruction follows the encounter. The three phases, delayed echo zones, stamina, checkpoints and reward timing are game adaptations. L_DandakaForest is a legacy map identifier. This episode precedes the later exile.
+
+The planned 15-30 minute chapter has no measured playthrough. The pilgrimage, dialogue, character performances, navigation, battle sequences and transition to instruction still require integration and validation.
+
+
 ## 2026-12-16 native campaign
 
 Chapter 1 has source logic for Vashishtha's lesson, Lakshmana's invitation, the lotus trial, Vishwamitra's request, Kausalya's farewell and departure. The sequence reads quest progress, awards XP and attempts an autosave at each accepted event. It requires L_Ayodhya, a companion, tagged actors, a cinematic and licensed character assets. None of the ten native chapters has been validated in game. Browser story beats and route data are separate.

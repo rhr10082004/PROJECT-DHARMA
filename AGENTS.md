@@ -30,3 +30,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 Use the existing native project on D:. Start at NEXT_TASK.md and the latest build evidence. Preserve the desktop campaign, canonical events and original poster. Use licensed skeletal assets and real environments. Keep rejected browser screenshots and route diagnostics out of the playable production maps. Never substitute browser tests or offline checks for native compilation and runtime evidence.
 
 Keep requests sequential. On HTTP 429 honor Retry-After and use capped exponential backoff with jitter. Stop automatic retries on credit exhaustion. Save verified checkpoints and external blockers before interruption. Do not alter Windows security policy or introduce paid resources without authorization.
+
+Prioritize the Chapter 2 Tataka forest. Keep L_TatakaTerrain separate from campaign maps. Preserve the source hashes and record actual editor and gameplay evidence separately.

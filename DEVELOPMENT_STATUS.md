@@ -1,5 +1,10 @@
 # Development Status
 
+## 2026-12-17 | Tataka forest
+
+Chapter 2 takes priority. Tataka now has encounter source, a combat HUD, checkpoint and reward hooks. Six model packs, a ground surface and procedural terrain inputs are verified on D:. The new editor importer targets /Game/Dharma/Forest/L_TatakaTerrain for art review. No map has been produced. The native editor build remains blocked. PR #1 overlaps the existing game mode and website and remains separate.
+
+
 ## 2026-12-16 current checkpoint
 
 Native UE 5.9 source only. Added an original-poster menu, score import, validated chapter travel requests, desktop input bindings and persisted remap methods, player and companion rig loading, four material import recipes and the Ayodhya education sequence. Windows rejected the build rules assembly before any C++ compilation. These features have no native runtime evidence. The Content directory contains no production maps or character assets.

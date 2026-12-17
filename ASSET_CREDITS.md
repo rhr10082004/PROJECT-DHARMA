@@ -1,5 +1,18 @@
 # Asset Credits & Licensing — PROJECT DHARMA (RAMAYANA)
 
+## 2026-12-17 | Tataka forest
+
+Poly Haven [CC0](https://polyhaven.com/license) source files for forest staging. The download script resolves the original API records. [SHA-256 inventory](UnrealProject/Scripts/forest_sources.json) pins the reviewed files. Local source folder is D:/GameDevelopment/AssetLibrary/Forest.
+
+- [forest_ground_04](https://polyhaven.com/a/forest_ground_04)
+- [root_cluster_01](https://polyhaven.com/a/root_cluster_01)
+- [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01)
+- [dead_tree_trunk](https://polyhaven.com/a/dead_tree_trunk)
+- [fern_02](https://polyhaven.com/a/fern_02)
+- [island_tree_01](https://polyhaven.com/a/island_tree_01)
+- [island_tree_02](https://polyhaven.com/a/island_tree_02)
+
+
 ## Native Unreal Engine Project (`UnrealProject/`)
 
 | Asset / Reference | Source | License | Usage & Status |

@@ -1,5 +1,8 @@
 #include "PDRouteHUD.h"
 #include "PDGameMode.h"
+#include "PDTataka.h"
+#include "PDCharacter.h"
+#include "PDWeaponData.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -10,6 +13,50 @@ void APDRouteHUD::DrawHUD()
     Super::DrawHUD();
     const auto* Mode = GetWorld()->GetAuthGameMode<APDGameMode>();
     if (!Canvas || !Mode || !PlayerOwner) return;
+    if (!Mode->bWalkthrough && Mode->CurrentChapter == 2)
+    {
+        const auto* Hero = Cast<APDCharacter>(PlayerOwner->GetPawn());
+        if (!Hero) return;
+        const float X = Canvas->SizeX*.5f, Y = Canvas->SizeY*.5f;
+        const FLinearColor Ivory(1.f,.86f,.57f);
+        const FLinearColor Ink(.014f,.018f,.016f,.87f);
+        const float W = FMath::Clamp(X*.34f,120.f,320.f);
+        auto Bar = [&](float Left, float Top, float Width, float Value, float Max, FLinearColor Color)
+        {
+            DrawRect(Ink,Left-2,Top-2,Width+4,9);
+            DrawRect(Color,Left,Top,Width*FMath::Clamp(Value/FMath::Max(1.f,Max),0.f,1.f),5);
+        };
+        Bar(30,2*Y-70,W,Hero->Health,Hero->MaxHealth,FLinearColor(.85f,.27f,.12f));
+        Bar(30,2*Y-57,W,Hero->Stamina,Hero->MaxStamina,FLinearColor(.32f,.67f,.42f));
+        Bar(30,2*Y-44,W,Hero->DivineEnergy,Hero->MaxDivineEnergy,FLinearColor(.24f,.53f,.98f));
+        if (Hero->EquippedWeapon) DrawText(Hero->EquippedWeapon->DisplayName.ToString(), Ivory,30,2*Y-98);
+        if (Hero->bAiming)
+        {
+            DrawLine(X-9,Y,X-3,Y,Ivory,2);
+            DrawLine(X+3,Y,X+9,Y,Ivory,2);
+            DrawLine(X,Y-9,X,Y-3,Ivory,2);
+            DrawLine(X,Y+3,X,Y+9,Ivory,2);
+        }
+        const auto* Boss = Mode->ForestBoss.Get();
+        if (Boss && Boss->bEncounterActive)
+        {
+            const FString Title = Boss->EnemyDisplayName.ToString() + TEXT("    ") + Boss->WarningText();
+            float TW = 0.f, TH = 0.f;
+            GetTextSize(Title,TW,TH);
+            DrawRect(Ink,X-W,22,2*W,TH+18);
+            DrawText(Title,Ivory,X-TW*.5f,28);
+            Bar(X-W,TH+40,2*W,Boss->EnemyHealth,Boss->BossMaxHealth,Ivory);
+            FVector Point;
+            FVector2D Screen;
+            for (int32 Index = 0; Boss->WarningFocus(Point, Index); ++Index)
+            {
+                if (!PlayerOwner->ProjectWorldLocationToScreen(Point,Screen,true)) continue;
+                DrawLine(Screen.X-8,Screen.Y-26,Screen.X,Screen.Y-18,Ivory,2);
+                DrawLine(Screen.X+8,Screen.Y-26,Screen.X,Screen.Y-18,Ivory,2);
+            }
+        }
+        return;
+    }
     if (Mode->bRoyalEducation)
     {
         const FString Caption = Mode->GetRoyalCaption();

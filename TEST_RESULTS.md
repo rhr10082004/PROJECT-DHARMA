@@ -1,5 +1,10 @@
 # Test Results
 
+## 2026-12-17 | Tataka forest
+
+Offline checks passed for seven reference digests, menu inputs, 31 bindings, 32-second PCM, source textures and education tags. check_forest.py verified 189,036,552 bytes against SHA-256, 14 meshes with 3,068,038 source triangles, 1,064 placement origins, four normalized weight masks and 85 descending river samples. Placement checks cover origins only. MSVC C++20 /W4 /WX /Zs accepted the standalone timing assertions covering interruptions, avoidance and single resolution. Unreal automation, rendered frames, frame times and gameplay remain unverified.
+
+
 ## 2026-12-16
 
 - PASS for browser commit 44cd717. TypeScript and the production Next.js build passed. Vitest passed 19 tests. Playwright passed two tests on the local production server with PD_TEST_PRODUCTION=1. These checked the landing and play routes, audio playback, muting, return to title, save availability and chapter unlocking.

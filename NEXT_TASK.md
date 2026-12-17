@@ -1,17 +1,10 @@
 # Next task
 
-## 2026-12-16 checkpoint
+## 2026-12-17 | Tataka forest
 
-The existing Unreal project remains blocked before C++ compilation. Windows Code Integrity rejected ProjectDharmaModuleRules.dll under application control policy 0283ac0f-fff1-49ae-ada1-8a933130cad6. The device owner or administrator must resolve this through the approved policy process. Leave policy and signing enforcement intact.
+Windows Application Control blocked ProjectDharmaModuleRules.dll under policy 0283ac0f-fff1-49ae-ada1-8a933130cad6. The device administrator must resolve this through the approved policy process. Keep security enforcement intact.
 
-After the policy change, run the following from the repository root.
-
-    .\UnrealProject\Scripts\Verify-ProjectDharma.ps1
-
-This runs offline source checks, builds ProjectDharmaEditor, imports startup assets and materials, runs four automation tests and checks the Ayodhya level. Inspect D:\GameDevelopment\BuildLogs for actual outcomes. Fix the first observed failure before packaging. The editor steps have never run successfully here.
-
-The native Content folder is empty. Configure DA_Roster with licensed skeletal meshes and compatible animation Blueprints for Rama and Lakshmana. Build /Game/Dharma/Maps/L_Ayodhya with real palace and garden assets. Place a player start and six tagged actors from PDRoyalEducation.cpp. Assign Ayodhya.Lakshmana to the companion, initially holding position. Verify the introductory sequence, all six interactions, save restoration and scene transitions in the editor before a Windows release.
-
-Do not run the legacy route generator on production maps. It creates diagnostic geometry at campaign paths. No native build, screenshots or shipping executable exist at this checkpoint.
-
-Browser commit 44cd717 passed 19 unit tests and two production Playwright tests. It is deployed separately on Vercel.
+1. Follow the [native verification steps](README.md#native-verification). Check the first failing log under D:/GameDevelopment/BuildLogs. Use -CheckAyodhya for the additional city check.
+2. Review the staging map at /Game/Dharma/Forest/L_TatakaTerrain. Check water depth, tree pivots, surface blending and collision along the southern path. Preserve authored levels.
+3. Integrate licensed Rama, Lakshmana, Vishwamitra and Tataka rigs, animation, navigation and Sequencer in the chapter map. The grove centre is (0,7000) cm. Test entering, evading, staggering, retreating, dying, retrying and reloading after victory. Confirm both echo markers and one reward.
+4. Record a timed chapter run and genuine captures before packaging to D:/GameBuilds/PROJECT_DHARMA/Shipping/. No editor or shipping success is recorded.
