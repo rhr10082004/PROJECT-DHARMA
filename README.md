@@ -1,10 +1,12 @@
 # RAMAYANA | Project Dharma
 
+![RAMAYANA title poster, concept art](UnrealProject/DesignReferences/Startup/REF_01_Original_Ramayana_Poster.png)
+
 A third-person action RPG in development for Windows using Unreal Engine 5.9. The first production milestone is a 15-30 minute chapter following Rama and Lakshmana into Tataka's forest with Vishwamitra.
 
 **Native build blocked.** Windows Application Control rejected Unreal's rules assembly before the game module compiled. There is no verified playable chapter or standalone Windows release yet.
 
-[Open the separate browser prototype](https://project-dharma-five.vercel.app/play) ? [Development status](DEVELOPMENT_STATUS.md) ? [Build log](BUILD_LOG.md) ? [Test results](TEST_RESULTS.md)
+[Open the separate browser prototype](https://project-dharma-five.vercel.app/play) &middot; [Development status](DEVELOPMENT_STATUS.md) &middot; [Build log](BUILD_LOG.md) &middot; [Test results](TEST_RESULTS.md)
 
 ## The forest encounter
 
