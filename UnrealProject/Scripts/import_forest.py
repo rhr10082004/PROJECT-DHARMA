@@ -5,6 +5,7 @@ from pathlib import Path
 import unreal as ue
 
 sys.path.insert(0, str(Path(__file__).parent))
+from forest_slice import assemble
 from fetch_forest import ROOT, MODELS, GROUND
 from setup_ramayana_project import import_source, ensure_folder
 
@@ -152,6 +153,10 @@ def build():
     if river.get_water_spline().get_number_of_spline_points() != len(layout["river"]):
         raise RuntimeError("Incomplete river")
     ue.log("PD_FOREST_STAGING_PRESENT")
+    if assemble(ue, MAP):
+        ue.log("PD_FOREST_ACTORS_PRESENT")
+    else:
+        ue.log_warning("PD_FOREST_CAST_INCOMPLETE")
 
 
 if __name__ == "__main__":

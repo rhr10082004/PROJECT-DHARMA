@@ -8,6 +8,8 @@
 #include "PDInventoryComponent.h"
 #include "PDSaveGame.h"
 #include "PDCharacterRoster.h"
+#include "Kismet/GameplayStatics.h"
+#include "PDGroveRules.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPDCampaignChaptersTest, "ProjectDharma.Campaign.TenChaptersSeeded",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -119,5 +121,37 @@ bool FPDCharacterRosterTest::RunTest(const FString& Parameters)
         ERamaAppearanceStage::YoungPrince) == &Roster->Members[0]);
     TestNull(TEXT("Hanuman cannot inherit Rama's rig"), Roster->FindAppearance(EPDCharacterIdentity::Hanuman,
         ERamaAppearanceStage::AllianceLeader));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPDGroveSaveTest, "ProjectDharma.Forest.SaveAfterVictory",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FPDGroveSaveTest::RunTest(const FString& Parameters)
+{
+    auto* Quests = NewObject<UPDQuestSubsystem>(NewObject<UGameInstance>());
+    auto* Quest = NewObject<UPDQuestData>();
+    const FName Id(TEXT("the-silent-grove"));
+    Quest->QuestId = Id;
+    Quest->ObjectiveIds = {FName(TEXT("Grove.Tree")), FName(TEXT("Grove.Tataka")), FName(TEXT("Grove.Lakshmana"))};
+    TestTrue(TEXT("Start investigation"), Quests->BeginQuest(Quest));
+    TestTrue(TEXT("Inspect"), Quests->AdvanceObjective(Id));
+    TestTrue(TEXT("Defeat"), Quests->AdvanceObjective(Id));
+    auto* Save = NewObject<UPDSaveGame>();
+    Save->QuestProgress = Quests->GetAllProgress();
+    Save->DefeatedBosses.Add(TEXT("tataka"));
+    Save->SavedQuiver.Add(EPDArrowType::Standard, 0);
+    TArray<uint8> Bytes;
+    if (!TestTrue(TEXT("Serialize checkpoint"), UGameplayStatics::SaveGameToMemory(Save, Bytes))) return false;
+    auto* Restored = Cast<UPDSaveGame>(UGameplayStatics::LoadGameFromMemory(Bytes));
+    if (!TestNotNull(TEXT("Read checkpoint"), Restored)) return false;
+    Quests->RestoreProgress(Restored->QuestProgress);
+    TestEqual(TEXT("Return to Lakshmana"), Quests->GetActiveObjective(Id), DharmaGrove::Return);
+    TestTrue(TEXT("Boss remembered"), Restored->DefeatedBosses.Contains(TEXT("tataka")));
+    const int32* Arrows = Restored->SavedQuiver.Find(EPDArrowType::Standard);
+    TestTrue(TEXT("Empty quiver preserved"), Arrows && *Arrows == 0);
+    TestTrue(TEXT("Speak"), Quests->AdvanceObjective(Id));
+    TestFalse(TEXT("Cannot finish twice"), Quests->AdvanceObjective(Id));
+    TestFalse(TEXT("Cannot restart"), Quests->BeginQuest(Quest));
     return true;
 }

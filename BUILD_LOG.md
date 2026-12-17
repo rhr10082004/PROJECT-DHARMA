@@ -1,5 +1,9 @@
 # Build Log
 
+## 2026-12-17 | The Silent Grove
+
+UnrealBuildTool stopped at ProjectDharmaModuleRules.dll with 0x800711C7 before game compilation. See D:/GameDevelopment/BuildLogs/UBT_ProjectDharmaEditor_Development_20261217_165818.log. The subsequent forest changes remain uncompiled in UE.
+
 ## 2026-12-17 | Archery and forest audio
 
 BLOCKED. D:/GameDevelopment/BuildLogs/UBT_ProjectDharmaEditor_Development_20261217_150450.log records 0x800711C7 before game compilation. The separate trajectory harness compiled with MSVC. Code Integrity event 3077 blocked its executable under the same policy. No editor import, automation, capture or shipping run.

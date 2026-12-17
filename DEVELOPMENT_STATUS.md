@@ -1,5 +1,9 @@
 # Development Status
 
+## 2026-12-17 | The Silent Grove
+
+The Silent Grove has source for investigation, a Stonefall counter, a return conversation and checkpoint recovery. The [native plan](docs/native-forest.md) tracks the remaining character art, editor assembly and runtime checks.
+
 ## 2026-12-17 | Archery and forest audio
 
 IN PROGRESS. Added trajectory compensation, visibility checks, a generated arrow mesh, original forest sound layers, Tataka warning sounds and opening and closing captions. Save data now includes the quiver. Native integration remains BLOCKED.

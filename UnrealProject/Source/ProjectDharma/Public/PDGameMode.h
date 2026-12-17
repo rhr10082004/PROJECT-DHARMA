@@ -12,6 +12,7 @@ class PROJECTDHARMA_API APDGameMode : public AGameModeBase
 public:
     APDGameMode();
     TWeakObjectPtr<class APDTataka> ForestBoss;
+    bool TryForestInteraction(class APDCharacter* Hero);
     bool TryRoyalScene(class APDCharacter* Player, AActor* HitActor = nullptr);
     virtual void BeginPlay() override;
 
@@ -32,6 +33,14 @@ private:
     friend class APDRouteHUD;
     void BeginForest();
     void UpdateForest();
+    void ReconcileGroveVictory();
+    void TrackForestObjective(const class APDCharacter* Hero);
+    bool bForestActive = false;
+    FString ForestObjective;
+    TWeakObjectPtr<AActor> GroveTree;
+    TWeakObjectPtr<AActor> GroveCompanion;
+    TWeakObjectPtr<AActor> GroveOpponent;
+    TWeakObjectPtr<AActor> GroveGoal;
     FTimerHandle ForestTimer;
     UPROPERTY(Transient) TObjectPtr<class UAudioComponent> CanopyAudio;
     UPROPERTY(Transient) TObjectPtr<class UAudioComponent> RiverAudio;

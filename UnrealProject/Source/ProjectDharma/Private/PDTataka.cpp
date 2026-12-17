@@ -1,4 +1,5 @@
 #include "PDTataka.h"
+#include "PDGroveRules.h"
 #include "PDCharacter.h"
 #include "Components/AudioComponent.h"
 #include "Sound/SoundWave.h"
@@ -91,7 +92,7 @@ FString APDTataka::WarningText() const
     case EForestMove::Sweep: return TEXT("Tataka draws back");
     case EForestMove::DustVeil: return TEXT("Dust rises in a ring");
     case EForestMove::Echo: return TEXT("The earth stirs twice");
-    default: return TEXT("Stones gather overhead");
+    default: return TEXT("Stonefall   /   Dodge or interrupt with a strong arrow");
     }
 }
 
@@ -212,7 +213,10 @@ FPDCombatHitInfo APDTataka::ApplyCombatDamage(float Damage, float InPoiseDamage,
 {
     if (!bEncounterActive || Cycle.State == EForestStage::Intro || EnemyHealth <= 0.f) return {};
     const bool bOpening = Cycle.State == EForestStage::Recovery;
-    const auto Hit = Super::ApplyCombatDamage(Damage, bOpening ? InPoiseDamage*1.5f : InPoiseDamage, Source, HitPoint, bIsRanged);
+    const bool bCounter = DharmaGrove::BreakStonefall(Cycle.State == EForestStage::Warning,
+        Cycle.Current.Action == EForestMove::Stonefall, bIsRanged, Damage) && Source == Challenger.Get();
+    const float Poise = bCounter ? MaxPoise : InPoiseDamage * (bOpening ? 1.5f : 1.f);
+    const auto Hit = Super::ApplyCombatDamage(Damage, Poise, Source, HitPoint, bIsRanged);
     if (AIState == EPDAIState::Death || AIState == EPDAIState::Stagger)
     {
         if (Cycle.State == EForestStage::Warning) ClearWarning(false);

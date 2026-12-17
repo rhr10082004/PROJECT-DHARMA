@@ -674,7 +674,7 @@ void APDCharacter::InteractPressed()
     {
         if (auto* Mode = GetWorld()->GetAuthGameMode<APDGameMode>())
         {
-            if (Mode->TryRoyalScene(this)) return;
+            if (Mode->TryForestInteraction(this) || Mode->TryRoyalScene(this)) return;
         }
         for (TActorIterator<APDLivingWorldNPC> It(GetWorld()); It; ++It)
         {

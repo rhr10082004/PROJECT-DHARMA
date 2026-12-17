@@ -98,8 +98,11 @@ void APDGameMode::BeginPlay()
         if (Map == TEXT("L_DandakaForest") && CurrentChapter != 2)
         {
             AutoSaveSlotName = TEXT("RamayanaForestReview");
-            Campaign->RestoreCampaignState(2, {1,2}, {});
-            ApplyChapter(Campaign);
+            if (!ContinueLatestGame())
+            {
+                Campaign->RestoreCampaignState(2, {1,2}, {});
+                ApplyChapter(Campaign);
+            }
         }
         if (Map == TEXT("L_DandakaForest") && CurrentChapter == 2) BeginForest();
         return;
@@ -412,5 +415,6 @@ void APDGameMode::RecordBossDefeated(const FString& BossId)
         }
     }
     DefeatedBosses.AddUnique(BossId);
+    if (BossId == TEXT("tataka")) ReconcileGroveVictory();
     AutoSaveCheckpoint(FString::Printf(TEXT("BossDefeated_%s"), *BossId));
 }

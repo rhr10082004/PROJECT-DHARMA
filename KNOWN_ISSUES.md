@@ -1,5 +1,9 @@
 # Known Issues
 
+## 2026-12-17 | The Silent Grove
+
+The campaign assembly script needs approved YoungPrince roster entries and BP_Tataka. No imported assets were present under UnrealProject/Content. Placement checks cannot verify collision, navigation, animation or gameplay.
+
 ## 2026-12-17 | Archery and forest audio
 
 BLOCKED. Windows rejected both the Unreal rules assembly and the standalone trajectory executable. The ideal arc calculation excludes moving targets, launch position adjustments and collision. Check mesh scale, tip orientation, audio levels, subtitle overlap with any authored sequences, and save compatibility during editor verification.

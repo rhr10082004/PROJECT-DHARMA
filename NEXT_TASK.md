@@ -1,5 +1,9 @@
 # Next task
 
+## 2026-12-17 | The Silent Grove
+
+After administrator resolution of the build block, follow the [forest assembly and test route](docs/native-forest.md#assembly-and-test-route). Run the strict actor check after adding the licensed cast.
+
 ## 2026-12-17 | Tataka forest
 
 Windows Application Control blocked ProjectDharmaModuleRules.dll under policy 0283ac0f-fff1-49ae-ada1-8a933130cad6. The device administrator must resolve this through the approved policy process. Keep security enforcement intact.

@@ -46,6 +46,23 @@ void APDRouteHUD::DrawHUD()
             DrawLine(X,Y-9,X,Y-3,Ivory,2);
             DrawLine(X,Y+3,X,Y+9,Ivory,2);
         }
+        if (!Mode->ForestObjective.IsEmpty())
+        {
+            float Width = 0.f, Height = 0.f;
+            GetTextSize(Mode->ForestObjective,Width,Height);
+            const float Scale = FMath::Min(1.3f,X*1.7f/FMath::Max(Width,1.f));
+            DrawRect(Ink,18,24,Width*Scale+24,Height*Scale+22);
+            DrawText(Mode->ForestObjective,Ivory,30,34,nullptr,Scale);
+            FVector2D Pixel;
+            if (const AActor* Goal = Mode->GroveGoal.Get())
+            {
+                if (PlayerOwner->ProjectWorldLocationToScreen(Goal->GetActorLocation()+FVector(0,0,135),Pixel,true))
+                {
+                    DrawLine(Pixel.X-6,Pixel.Y-6,Pixel.X,Pixel.Y,Ivory,2.f);
+                    DrawLine(Pixel.X+6,Pixel.Y-6,Pixel.X,Pixel.Y,Ivory,2.f);
+                }
+            }
+        }
         if (!Mode->ForestCaption.IsEmpty())
         {
             float Width = 0.f, Height = 0.f;

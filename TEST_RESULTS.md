@@ -1,5 +1,9 @@
 # Test Results
 
+## 2026-12-17 | The Silent Grove
+
+MSVC /Zs accepted 18 grove and 11 encounter timing assertions. Source, forest, three spawn sites, fallen tree and 25,200 ideal trajectories passed offline checks. Five Unreal tests await a successful editor build.
+
 ## 2026-12-17 | Archery and forest audio
 
 TESTED offline. Two generations produced identical SHA-256 hashes for all seven 48 kHz 16-bit WAVs and the GLB. PCM readback and loop boundary checks passed. Three.js GLTFLoader read an 82 cm shaft and point. The separate NumPy check passed 25,200 ideal shots from 0.5 to 50 m. MSVC /W4 /WX compiled test_archery.cpp and the timing assertions. Running the native executable was BLOCKED. Source and forest checks passed.

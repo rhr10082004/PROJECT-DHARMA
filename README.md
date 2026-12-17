@@ -14,6 +14,8 @@ A third-person action RPG in development for Windows using Unreal Engine 5.9. Th
 
 ## The forest encounter
 
+[The Silent Grove implementation plan, controls and test route](docs/native-forest.md) cover the first native quest. Rama can inspect a fallen tree, confront Tataka and speak with Lakshmana for 100 XP. The source handles visiting the clearing first and resuming after victory. These interactions still need a playtest.
+
 Rama must read Tataka's movements, evade falling stones and choose when to close the distance. A dust ring leaves space near its centre. In the final phase, an echo threatens both a newly marked position and a previous one. Staggering Tataka during a warning interrupts the attack.
 
 | Area | Current evidence |
@@ -22,7 +24,7 @@ Rama must read Tataka's movements, evade falling stones and choose when to close
 | Forest | Six model packs and one surface verified locally. A reproducible 504 m landscape layout includes 1,064 placements and 85 river points. |
 | Archery | Original 82 cm arrow and gravity compensation. The numerical model passed 25,200 cases. Windows blocked execution of the standalone C++ test. |
 | Sound | Two 36-second forest loops, four attack cues and an impact sound generated and checked offline. The in-game mix is unverified. |
-| Unreal integration | Staging importer written. Editor execution, character rigs, animation, cinematics, navigation and playtesting remain outstanding. |
+| Unreal integration | Terrain and campaign assembly scripts written. Editor execution, character rigs, animation, cinematics, navigation and playtesting remain outstanding. |
 | Release | Vercel serves the web prototype. A native Windows package and Pixel Streaming are unavailable. |
 
 The [campaign notes](CAMPAIGN_STATUS.md) explain the working translation and gameplay adaptations. [Art references](DESIGN_REFERENCE_MANIFEST.md) describe the visual targets. [Asset credits](ASSET_CREDITS.md) list the sources and licences.
@@ -38,6 +40,7 @@ python -B UnrealProject/Scripts/check_sources.py
 python -B UnrealProject/Scripts/fetch_forest.py
 python -B UnrealProject/Scripts/build_forest_terrain.py
 python -B UnrealProject/Scripts/check_forest.py
+python -B UnrealProject/Scripts/forest_slice.py
 python -B UnrealProject/Scripts/check_archery.py
 python -B UnrealProject/Scripts/build_arrow.py
 python -B UnrealProject/Scripts/render_forest_audio.py
@@ -51,7 +54,7 @@ After the device administrator resolves the rules assembly block through the app
 .\UnrealProject\Scripts\Verify-ProjectDharma.ps1
 ```
 
-This builds the editor target, bootstraps assets, runs Unreal automation and checks the separate art review map `/Game/Dharma/Forest/L_TatakaTerrain`. Add `-CheckAyodhya` for the city content check. Logs go to `D:\GameDevelopment\BuildLogs`. See [next task](NEXT_TASK.md) and [visual validation](VISUAL_VALIDATION.md) for the remaining gameplay checks.
+This builds the editor target, bootstraps assets, runs Unreal automation and checks the separate art review map `/Game/Dharma/Forest/L_TatakaTerrain`. Use `-RequireForestSlice` to require the campaign actor checks as well. Add `-CheckAyodhya` for the city content check. Logs go to `D:\GameDevelopment\BuildLogs`. See [next task](NEXT_TASK.md) and [visual validation](VISUAL_VALIDATION.md) for the remaining gameplay checks.
 
 ## Browser adventure
 
