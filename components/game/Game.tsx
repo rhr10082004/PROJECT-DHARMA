@@ -3,6 +3,9 @@
 import {landOf,near,interact,target} from "@/game/travel";
 import {Field,FieldUI,free,heading as compass,trialClock} from "./Field";
 import { walk,lands } from "@/game/lands";
+import "./festival.css";
+import Link from "next/link";
+import { Festival } from "./Festival";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import { Horizon } from "./Horizon";
@@ -554,12 +557,12 @@ function World(){
   return <>
     <color attach="background" args={[background]}/>
     <fogExp2 attach="fog" args={[fogColor,.026]}/>
-    <Horizon kingdom={royal||chapter===9}/>
+    <Horizon kingdom={royal||chapter===9} evening={royal}/>
     <Environment files="/assets/venice_sunset_hdri.hdr" environmentIntensity={night?.22:.72}/>
     <hemisphereLight intensity={night?.42:.88} color="#daeaff" groundColor="#987355"/>
     <directionalLight name="dharma-sun" castShadow position={[9,13,-23]} shadow-camera-left={-22} shadow-camera-right={22} shadow-camera-top={22} shadow-camera-bottom={-22} shadow-normalBias={.014} shadow-radius={3} intensity={night?1.75:4.4} color={night?"#99caff":"#ffdbad"} shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
     <directionalLight position={[-4,7,6]} intensity={.62} color="#d9eeff"/>
-    {royal?<RoyalCourt/>:<ForestTerrain/>}
+    {royal?<><RoyalCourt/><Festival/></>:<ForestTerrain/>}
     {!coast&&!royal&&<Meadow/>}
     {!coast&&<Grove garden={royal}/>}
     {coast&&<group><mesh position={[-6,.02,-14]}><boxGeometry args={[9,.14,4.2]}/><meshStandardMaterial color="#997859"/></mesh>
@@ -593,7 +596,7 @@ export default function Game(){
   const chapter=chapters[store.chapter-1];
   const beat=currentBeat(store.chapter,store.storyStep,store.decisions)!;
   const [accountOpen,setAccountOpen]=useState(false);
-  const [introOpen,setIntroOpen]=useState(true);
+  const [introOpen,setIntroOpen]=useState(()=>!new URLSearchParams(window.location.search).has("enter"));
   const [entering,setEntering]=useState(false);
   const [email,setEmail]=useState("");
   const [accountMessage,setAccountMessage]=useState("");
@@ -642,7 +645,7 @@ export default function Game(){
     try { await syncProgress(user.id,store); setAccountMessage("Cloud save synchronized."); }
     catch (error) { setAccountMessage(error instanceof Error ? error.message : "Sync failed. Please try again."); }
   };
-  return <main className="game-shell">
+  return <main className="game-shell moon-play">
     <div className="game-canvas" onClick={()=>{
       if(!matchMedia("(pointer: coarse)").matches&&!document.pointerLockElement&&!store.menuOpen)document.body.requestPointerLock?.()?.catch(()=>{});
     }}><Canvas shadows={store.graphicsPreset!=="Low"} dpr={[1,({Low:1,Medium:1.25,High:1.5,Ultra:2})[store.graphicsPreset]??1.5]} camera={{position:[-2.8,10.6,5],fov:55}} gl={{antialias:true,toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.04,powerPreference:"high-performance"}}>
@@ -683,7 +686,7 @@ export default function Game(){
       {store.toast&&<div className="toast">{store.toast}</div>}
     </div>
     {store.menuOpen&&<div className="overlay-menu"><div className="menu-panel">
-      <h2>The Journey</h2>
+      <h2>The Journey</h2><Link className="moon-return" onClick={store.toggleMenu} href="/">Return to title</Link>
       <div className="menu-grid">
         <button disabled={!!store.trial} onClick={store.save}>Save Journey<small>Local checkpoint</small></button>
         <button onClick={store.load}>Restore Save<small>Continue locally</small></button>

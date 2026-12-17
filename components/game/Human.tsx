@@ -8,7 +8,7 @@ import { currentBeat } from "@/content/story";
 import { regalia } from "./Regalia";
 
 export function motion(){
-  return {speed:0, guard:false, air:false, dodge:0, hit:0, strike:0, heavy:false, side:1, heal:0,
+  return {archer:false,speed:0, guard:false, air:false, dodge:0, hit:0, strike:0, heavy:false, side:1, heal:0,
     draw:0,follow:0,tip:new THREE.Vector3(),aimPitch:0};
 }
 type Role = "hero" | "rival" | "sage" | "hanuman" | "king" | "brother";
@@ -71,7 +71,7 @@ function makeRig(role:Role,weave:THREE.Texture){
   const hair=elder?"#d4c7b6":"#20151a";
   const cloth=role==="king"?"#762237":role==="brother"?"#406447":vanara?"#be461a":hero?"#17445b":elder?"#db6723":"#762237";
   const prince=hero||role==="brother";
-  const trim=hero?"#e48a25":role==="brother"?"#d8993d":elder?"#ffca70":"#323048";
+  const trim=hero?"#c33518":role==="brother"?"#d8993d":elder?"#ffca70":"#323048";
   const gold="#e9aa45";
   const root=new THREE.Group();
   const shade=new THREE.PlaneGeometry(1.05,.66,18,14);
@@ -230,7 +230,7 @@ function makeRig(role:Role,weave:THREE.Texture){
     contact.visible=!m.air;
     const blend=1-Math.exp(-14*dt);
     const state=useGameStore.getState();
-    const drawing=m.draw>0&&state.weapon==="Bow";
+    const drawing=m.draw>0&&(m.archer||state.weapon==="Bow");
     const hold=drawing||m.follow>0;
     raised=THREE.MathUtils.damp(raised,hold?1:0,hold?12:6,dt);
     pull=THREE.MathUtils.damp(pull,drawing?THREE.MathUtils.smoothstep(m.draw,.13,.95):Number(m.follow>0),14,dt);
@@ -288,7 +288,7 @@ function makeRig(role:Role,weave:THREE.Texture){
         reachHand(arm,elbow,hand,hint,raised);
       }
     }
-    equip?.(limbs[1].elbow,limbs[0].elbow,state.weapon==="Bow",raised,state.line<0&&!state.storyFinished,m.guard,drawing,m.tip,toChest.multiply(pitch));
+    equip?.(limbs[1].elbow,limbs[0].elbow,m.archer||state.weapon==="Bow",raised,m.archer||state.line<0&&!state.storyFinished,m.guard,drawing,m.tip,toChest.multiply(pitch));
     for(const key of ["strike","dodge","hit","heal"] as const)m[key]=Math.max(0,m[key]-dt);
   }
   return {root,animate};

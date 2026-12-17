@@ -28,6 +28,9 @@ void main(){
   float day=smoothstep(-.24,.48,cos(hour));
   vec3 dusk=vec3(.012,.026,.075)+vec3(.045,.075,.11)*(1.-elevation);
   float stars=step(.998,hash(floor(view.xy*430.)))*smoothstep(.1,.5,elevation);
+  float moon=distance(view,normalize(vec3(.27,.465,-1.)));
+  float halo=.035/(.025+moon);
+  dusk+=vec3(1.,.52,.21)*(halo*.45+3.*(1.-smoothstep(.102,.105,moon)));
   sky=mix(dusk+vec3(stars),sky,day);
   gl_FragColor=vec4(mix(sky,vec3(.24,.29,.34)*(.3+.7*day),rain*.85),1.);
   #include <tonemapping_fragment>
@@ -132,7 +135,7 @@ function flight(){
   return birds;
 }
 
-export function Horizon({kingdom}:{kingdom:boolean}){
+export function Horizon({kingdom,evening=false}:{kingdom:boolean;evening?:boolean}){
   const shader=useRef<THREE.ShaderMaterial>(null);
   const atmosphere=useMemo(()=>({hour:{value:0},rain:{value:0}}),[]);
   const sky=useRef<THREE.Mesh>(null);
@@ -156,6 +159,7 @@ export function Horizon({kingdom}:{kingdom:boolean}){
   }),[]);
   useFrame(({camera,clock,scene})=>{
     const t=clock.elapsedTime;
+    const hour=t*.016+(evening?2.02:0);
     const storm=THREE.MathUtils.smoothstep(Math.sin(t*.046-1),.45,.92);
     if(rain.current){
       rain.current.visible=storm>.02;
@@ -171,18 +175,19 @@ export function Horizon({kingdom}:{kingdom:boolean}){
       }
     }
     if(shader.current){
-      shader.current.uniforms.hour.value=t*.016;
+      shader.current.uniforms.hour.value=hour;
       shader.current.uniforms.rain.value=storm;
     }
     const sun=scene.getObjectByName("dharma-sun") as THREE.DirectionalLight;
-    const day=THREE.MathUtils.smoothstep(Math.cos(t*.016),-.24,.48);
+    const day=THREE.MathUtils.smoothstep(Math.cos(hour),-.24,.48);
 
     if(sun){
       sun.intensity=(.68+day*3.72)*(1-.52*storm);
       sun.position.x=9+18*Math.sin(t*.016);
       sun.color.setRGB(.39+.61*day,.56+.2*day,1-.48*day);
     }
-    scene.environmentIntensity=.18+.48*day;
+    if(scene.fog instanceof THREE.FogExp2&&evening)scene.fog.color.setRGB(.018+.56*day,.037+.37*day,.084+.18*day);
+    scene.environmentIntensity=.17+.48*day;
     if(scene.fog instanceof THREE.FogExp2)scene.fog.density=.022+.017*storm+.005*(1-day);
     sky.current?.position.copy(camera.position);
     flock.position.set(((t*2+21)%90)-48,10+Math.sin(t*.38),-20);

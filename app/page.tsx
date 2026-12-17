@@ -1,5 +1,6 @@
 "use client";
 
+import "./moon.css";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -29,7 +30,7 @@ export default function Home() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if(event.repeat)return;
+      if(event.repeat||event.target instanceof HTMLButtonElement&&event.code==="Enter")return;
       if(event.code==="Escape"&&stage==="menu"){
         if(panel!=="none")setPanel("none");
         else {score.current?.pause();setStage("title");}
@@ -49,7 +50,7 @@ export default function Home() {
     store.reset();
     useGameStore.setState({graphicsPreset:store.graphicsPreset,masterVolume:store.masterVolume,
       musicVolume:store.musicVolume,sfxVolume:store.sfxVolume});
-    router.push("/play");
+    router.push("/play?enter=1");
   };
 
   const continueCampaign = (manual:boolean) => {
@@ -57,7 +58,7 @@ export default function Home() {
       setMessage("This save is unavailable. Your current journey is unchanged.");
       return;
     }
-    router.push("/play");
+    router.push("/play?enter=1");
   };
 
   const selectChapter = (chapter: number) => {
@@ -67,7 +68,7 @@ export default function Home() {
     }
     store.setChapter(chapter);
     setPanel("none");
-    router.push("/play");
+    router.push("/play?enter=1");
   };
 
   return (
@@ -75,20 +76,23 @@ export default function Home() {
       <audio ref={score} src="/assets/sarayu-at-dawn.wav" loop preload="none"/>
           <Image
             className="startup-art"
-            src="/assets/project-dharma-key-art.png"
-            alt="Rama, Sita, Lakshmana, and Hanuman in a mythic Ramayana landscape"
+            src="/assets/moonrise.webp"
+            alt="Rama overlooking the lamps of Ayodhya by moonlight"
             width={1365}
             height={768}
             priority
             unoptimized
           />
           <div className="startup-vignette" />
+          <div className="fireflies" aria-hidden>{Array.from({length:32},(_,i)=><i key={i} style={{left:(i*37%100)+"%",animationDelay:-(i*1.37)+"s",animationDuration:8+i%9+"s"}}/>)}</div>
           {stage === "title" && (
             <section className="startup-title" aria-label="Game title screen">
-              <p>THE JOURNEY OF RAMA</p>
-              <h1><span>PROJECT DHARMA</span>THE RAMAYANA</h1>
-              <button type="button" onClick={enter}>ENTER GAME</button>
-              <small>PRESS ENTER TO BEGIN</small>
+              <div className="moon-sigil" aria-hidden>☼</div>
+              <h1 aria-label="PROJECT DHARMA THE RAMAYANA"><span>PROJECT DHARMA</span><em>THE</em>RAMAYANA</h1>
+              <div className="gold-rule" aria-hidden>✧</div>
+              <button className="moon-cta" onClick={()=>router.push("/night")}>Night of Arrows <b>→</b></button>
+              <button className="moon-story" onClick={()=>store.resumeStory()?router.push("/play?enter=1"):beginCampaign()}>Play the story</button>
+              <button className="moon-menu" aria-label="ENTER GAME" onClick={enter}>Campaign menu</button>
             </section>
           )}
 

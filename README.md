@@ -1,12 +1,16 @@
 # RAMAYANA | Project Dharma
 
-![RAMAYANA title poster, concept art](UnrealProject/DesignReferences/Startup/REF_01_Original_Ramayana_Poster.png)
+[Play Night of Arrows](https://project-dharma-five.vercel.app/night) · [Open the campaign menu](https://project-dharma-five.vercel.app/) · [Browser controls](#controls)
+
+![Browser gameplay after the first interception in Night of Arrows](docs/night-of-arrows.jpg)
+
+## Native Windows project
 
 A third-person action RPG in development for Windows using Unreal Engine 5.9. The first production milestone is a 15-30 minute chapter following Rama and Lakshmana into Tataka's forest with Vishwamitra.
 
 **Native build blocked.** Windows Application Control rejected Unreal's rules assembly before the game module compiled. There is no verified playable chapter or standalone Windows release yet.
 
-[Open the separate browser prototype](https://project-dharma-five.vercel.app/play) &middot; [Development status](DEVELOPMENT_STATUS.md) &middot; [Build log](BUILD_LOG.md) &middot; [Test results](TEST_RESULTS.md)
+[Play the browser adventure](https://project-dharma-five.vercel.app/) &middot; [Development status](DEVELOPMENT_STATUS.md) &middot; [Build log](BUILD_LOG.md) &middot; [Test results](TEST_RESULTS.md)
 
 ## The forest encounter
 
@@ -53,9 +57,17 @@ This builds the editor target, bootstraps assets, runs Unreal automation and che
 
 The Next.js and Three.js project runs independently of Unreal. Its controls, saves and test results apply only to the web version.
 
+### Night of Arrows
+
+[Defend Ayodhya](https://project-dharma-five.vercel.app/night) in a standalone browser archery challenge. Intercept 21 incoming fireballs over three waves before five lamps go out. Aim with the pointer or a finger, hold briefly to slow time and release. Consecutive hits multiply points up to four times. Escape pauses the action. The best score is saved locally, independently of both campaign slots.
+
+This festival challenge is an original gameplay adaptation. The moonrise illustration is title art. The arena and characters are rendered in 3D.
+
 ### Start in Ayodhya
 
-Choose New Game, enter the court and walk towards Lakshmana to start the ten-chapter story. For a side assignment, turn left from the starting path, approach Madhava, and press E. Recover the Palace seal north of the lotus pool and return it to him. The atlas reveals the location after you accept.
+![Browser gameplay in the festival court](docs/ayodhya-festival.jpg)
+
+Choose Play the story to resume your automatic checkpoint or start your first game. To start again, use Campaign menu and select New Game. Walk towards Lakshmana to start the ten-chapter story. For a side assignment, turn left from the starting path, approach Madhava, and press E. Recover the Palace seal north of the lotus pool and return it to him. The atlas reveals the location after you accept.
 
 Follow the mint marker to the flags and press E to travel. The six compact zones connect Ayodhya, Dandaka Forest, Panchavati, Kishkindha, Setu Coast and Lanka. The atlas offers fast travel to visited regions. Return to story restores the position where you left the campaign.
 

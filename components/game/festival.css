@@ -1,0 +1,25 @@
+﻿.moon-play .story-task{background:linear-gradient(100deg,#040e1bd9,transparent);border:0;border-left:2px solid #df9e51;right:auto;left:3%;top:5%;padding:8px 24px 8px 14px;gap:4px}
+.moon-play .story-task .walk-to{justify-self:start;background:none;border:0;border-bottom:1px solid #f3ac56;padding:5px 0;color:#ffd08c;font:14px Georgia}
+.moon-play .story-task strong{font-size:clamp(17px,1.9vw,27px)}
+.moon-play .story-task span{font:13px system-ui;color:#efe9d6}
+.moon-play .menu-toggle{left:auto;right:3%;top:5%;transform:none;background:#08122190;color:#f6deb0;border-color:#f6deb063}
+.moon-play .status-bars{top:auto;bottom:96px;left:3%}
+.moon-play .field-map{border:0;background:transparent;box-shadow:none;text-shadow:0 1px 5px black}
+.moon-play .radar{width:94px;height:94px;background:#071222b0}
+.moon-play .tools{background:transparent;border:none}
+.moon-play .tools button{color:#ffe8b9;border:0;background:#07121dc2;font:14px Georgia;padding:10px}
+.moon-play .tools button:hover{background:#6a3416}
+.moon-play .hud-hint{display:none}
+.moon-play .field-prompt{background:#06111fcc;color:#ffde9a;bottom:10%;border:0;border-bottom:1px solid #f5be72}
+.moon-return{display:inline-block;color:#ffd99a;margin-bottom:18px}
+@media(pointer:coarse){
+ .moon-play .story-task{top:8px;left:auto;right:6px;max-width:48%;padding:6px;background:#071322bf}
+ .moon-play .story-task strong{font-size:15px}
+ .moon-play .menu-toggle{top:12px;right:52%}
+ .moon-play .field-map{top:6px;left:4px;width:90px}
+ .moon-play .radar{width:62px;height:62px}
+ .moon-play .status-bars{bottom:auto;top:135px}
+ .moon-play .field-prompt{bottom:207px}
+ .moon-play .tools button{font-size:12px;padding:6px}
+}
+@media(pointer:coarse) and (max-height:540px){.moon-play .field-prompt{bottom:135px}}

@@ -1,0 +1,26 @@
+﻿import {test,expect} from "@playwright/test";
+test.use({viewport:{width:960,height:540}});
+test("moonrise, a live interception and pause",async({page},info)=>{
+ test.setTimeout(140000);
+ const errors:string[]=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ await page.goto("/");
+ await expect(page.getByText("Night of Arrows",{exact:false})).toBeVisible();
+ await page.waitForFunction(()=>document.querySelector<HTMLImageElement>(".startup-art")?.naturalWidth);
+ await page.screenshot({path:info.outputPath("moon.jpg")});
+ await page.getByText("Night of Arrows",{exact:false}).click();
+ await page.getByRole("button",{name:"Defend Ayodhya"}).click({timeout:60000});
+ await expect(page.locator(".night footer")).toContainText("0 / 21");
+ await page.waitForFunction(()=>document.querySelector(".night footer")?.getAttribute("data-incoming")==="true",null,{timeout:40000});
+ await page.mouse.move(619,127);
+ await page.mouse.down();
+ await page.waitForTimeout(260);
+ await page.mouse.up();
+ await expect(page.locator(".night footer")).toContainText("1 / 21",{timeout:15000});
+ await page.screenshot({path:info.outputPath("field.jpg")});
+ await page.keyboard.press("Escape");
+ await expect(page.getByRole("heading",{name:"Paused"})).toBeVisible();
+ await page.getByRole("button",{name:"Resume"}).click();
+ await expect(page.locator(".night footer")).toBeVisible();
+ expect(errors).toEqual([]);
+});
