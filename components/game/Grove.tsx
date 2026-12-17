@@ -1,3 +1,6 @@
+import {useEffect} from "react";
+import {sites} from "@/game/travel";
+import {garden as gardens,trunks,type Solid} from "@/game/lands";
 import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
@@ -5,7 +8,7 @@ import * as THREE from "three";
 
 export function useSurface(id:string, repeat:number){
   const [albedo,normal]=useTexture(["Diffuse","nor_gl"].map(type=>"/assets/"+id+"_"+type+".jpg"));
-  return useMemo(()=>{
+  const surface=useMemo(()=>{
     const map=albedo.clone(),normalMap=normal.clone();
     map.colorSpace=THREE.SRGBColorSpace;
     for(const texture of [map,normalMap]){
@@ -15,6 +18,8 @@ export function useSurface(id:string, repeat:number){
     }
     return {map,normalMap};
   },[albedo,normal,repeat]);
+  useEffect(()=>()=>{surface.map.dispose();surface.normalMap.dispose()},[surface]);
+  return surface;
 }
 
 function generator(){
@@ -47,6 +52,9 @@ function makeSpray(){
 }
 
 function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof useSurface>,garden:boolean){
+  const solids:Solid[]=[];
+  const paths=sites.flat();
+  const reserved=(x:number,z:number)=>Math.abs(x)<4||paths.some(o=>Math.hypot(x-o.x,z-o.z)<2.7);
   const rand=generator(),group=new THREE.Group();
   const up=new THREE.Vector3(0,1,0);
   const obj=new THREE.Object3D();
@@ -86,6 +94,8 @@ function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof 
     if(garden&&i>=28)break;
     if(Math.abs(x)<4 || Math.abs(x+18)<3 || (x< -4&&x> -10&&z< -7&&z> -17))continue;
     const height=garden?5+rand()*2:5+rand()*6, width=.25+rand()*.35;
+    if(reserved(x,z))continue;
+    solids.push({x,z,r:width+.34});
     const base=new THREE.Vector3(x,-.4,z);
     const fork=new THREE.Vector3(x+rand()-.5,height*.48,z+rand()-.5);
     branch(base,fork,width);
@@ -107,6 +117,8 @@ function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof 
     const x=rand()*56-28,z=rand()*54-27;
     if(Math.hypot(x-6,z+8)<2 || Math.hypot(x+7,z+14)<4)continue;
     const r=Math.abs(x)<3?.02+rand()*.07:Math.pow(rand(),3)*1.5+.1;
+    if(r>.48&&reserved(x,z))continue;
+    if(r>.48)solids.push({x,z,r:r*1.22+.23});
     obj.position.set(x,-r*.28,z);obj.scale.set(r*1.5,r*.84,r);
     obj.rotation.set(rand(),rand()*6,rand()*.5);
     rock(i%3?0x988875:0x848468);
@@ -127,13 +139,26 @@ function createGrove(bark:ReturnType<typeof useSurface>,stone:ReturnType<typeof 
       flower(patch%3===0?0xffedd6:patch%3===1?0xff9c21:0xc44028);
     }
   }
-  return {group,updateWind(seconds:number){breeze.value=seconds*1.45;}};
+  return {group,solids,updateWind(seconds:number){breeze.value=seconds*1.45;}};
 }
 
 export function Grove({garden=false}:{garden?:boolean}){
   const bark=useSurface("bark_brown_02",1);
   const stone=useSurface("rock_ground",1);
   const grove=useMemo(()=>createGrove(bark,stone,garden),[bark,stone,garden]);
+  useEffect(()=>{
+    const list=garden?gardens:trunks;
+    list.splice(0,list.length,...grove.solids);
+    return ()=>{
+      list.length=0;
+      for(const mesh of grove.group.children)if(mesh instanceof THREE.InstancedMesh){
+        mesh.geometry.dispose();
+        mesh.material.map?.dispose();
+        mesh.material.dispose();
+        mesh.dispose();
+      }
+    };
+  },[grove,garden]);
   useFrame(({clock})=>grove.updateWind(clock.elapsedTime));
   return <primitive object={grove.group}/>;
 }

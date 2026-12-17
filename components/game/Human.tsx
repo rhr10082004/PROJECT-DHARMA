@@ -1,3 +1,4 @@
+import {useEffect} from "react";
 import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
@@ -83,7 +84,7 @@ function makeRig(role:Role,weave:THREE.Texture){
   const contact=new THREE.Mesh(shade,new THREE.MeshBasicMaterial({transparent:true,vertexColors:true,depthWrite:false}));
   contact.rotation.x=-Math.PI/2;
   root.add(contact);
-  const ball=new THREE.SphereGeometry(1,24,18);
+  const ball=new THREE.SphereGeometry(1,hero?24:14,hero?18:10);
   const materials=new Map<string,THREE.MeshStandardMaterial>();
   function joint(parent:THREE.Object3D,x:number,y:number,z=0){
     const g=new THREE.Group();
@@ -301,6 +302,18 @@ export function Human({role,state}:{role:Role;state?:{current:Motion}}){
     weave.repeat.set(2,1);
     return makeRig(role,weave);
   },[role,fabric]);
+  useEffect(()=>()=>{
+    const materials=new Set<THREE.Material>();
+    const shapes=new Set<THREE.BufferGeometry>();
+    rig.root.traverse(child=>{
+      if(child instanceof THREE.Mesh||child instanceof THREE.Line){
+        shapes.add(child.geometry);
+        for(const material of [child.material].flat())materials.add(material);
+      }
+    });
+    shapes.forEach(g=>g.dispose());
+    materials.forEach(m=>{if(m instanceof THREE.MeshStandardMaterial)m.normalMap?.dispose();m.dispose()});
+  },[rig]);
   const idle=useMemo(()=>motion(),[]);
   useFrame((_,dt)=>{
     if(!useGameStore.getState().menuOpen)rig.animate(state?.current??idle,Math.min(dt,.08));

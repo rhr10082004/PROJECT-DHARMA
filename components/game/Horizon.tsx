@@ -5,6 +5,8 @@ import * as THREE from "three";
 
 // The dome follows the camera so the sun stays on the horizon during exploration.
 const skyFragment = `
+uniform float hour;
+uniform float rain;
 varying vec3 ray;
 float hash(vec2 p){return fract(sin(dot(p,vec2(73.2,19.7)))*31227.1);}
 float noise2(vec2 p){
@@ -18,11 +20,16 @@ void main(){
   float elevation=max(0.,view.y);
   vec3 sky=mix(vec3(1.36,.71,.34),vec3(.06,.27,.46),smoothstep(.04,.47,elevation));
   vec2 uv=view.xz*3./max(elevation,.1);
+  uv.x+=hour*.36;
   float clouds=noise2(uv)*.5+noise2(uv*2.2)*.25+noise2(uv*4.5)*.15+noise2(uv*9.)*.1;
   sky=mix(sky,vec3(1.38,.94,.62),.56*smoothstep(.46,.78,clouds)*smoothstep(.06,.21,elevation));
   float sun=distance(view,normalize(vec3(.225,.27,-1.)));
   sky+=vec3(1.,.55,.14)*(.044/(.016+sun)+5.*(1.-smoothstep(.029,.033,sun)));
-  gl_FragColor=vec4(sky,1.);
+  float day=smoothstep(-.24,.48,cos(hour));
+  vec3 dusk=vec3(.012,.026,.075)+vec3(.045,.075,.11)*(1.-elevation);
+  float stars=step(.998,hash(floor(view.xy*430.)))*smoothstep(.1,.5,elevation);
+  sky=mix(dusk+vec3(stars),sky,day);
+  gl_FragColor=vec4(mix(sky,vec3(.24,.29,.34)*(.3+.7*day),rain*.85),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -126,18 +133,57 @@ function flight(){
 }
 
 export function Horizon({kingdom}:{kingdom:boolean}){
+  const shader=useRef<THREE.ShaderMaterial>(null);
+  const atmosphere=useMemo(()=>({hour:{value:0},rain:{value:0}}),[]);
   const sky=useRef<THREE.Mesh>(null);
   const sandstone=useSurface("sandstone_blocks_05",2);
   const city=useMemo(()=>skyline(sandstone),[sandstone]);
   const ranges=useMemo(()=>[ridge(0),ridge(1)],[]);
   const flock=useMemo(()=>flight(),[]);
+  const rain=useRef<THREE.LineSegments>(null);
+  const drops=useMemo(()=>{
+    const points=[];
+    for(let i=0;i<760;i++){
+      const x=(i*17.7187)%28-14,y=(i*8.709)%17,z=(i*31.3251)%28-14;
+      points.push(x,y,z,x+.055,y-.38,z);
+    }
+    return new Float32Array(points);
+  },[]);
   const dust=useRef<THREE.Points>(null);
   const motes=useMemo(()=>Float32Array.from({length:900},(_,i)=>{
     const h=Math.sin(i*472.13)*43758.5453;
     return (h-Math.floor(h)-.5)*(i%3===1?8:32);
   }),[]);
-  useFrame(({camera,clock})=>{
+  useFrame(({camera,clock,scene})=>{
     const t=clock.elapsedTime;
+    const storm=THREE.MathUtils.smoothstep(Math.sin(t*.046-1),.45,.92);
+    if(rain.current){
+      rain.current.visible=storm>.02;
+      rain.current.position.set(camera.position.x,0,camera.position.z);
+      const attr=rain.current.geometry.attributes.position;
+      if(rain.current.visible){
+        for(let i=0;i<attr.count;i+=2){
+          const y=(drops[3*i+1]+17-(t*13)%17)%17;
+          attr.setY(i,y);attr.setY(i+1,y-.38);
+        }
+        attr.needsUpdate=true;
+        (rain.current.material as THREE.LineBasicMaterial).opacity=storm*.33;
+      }
+    }
+    if(shader.current){
+      shader.current.uniforms.hour.value=t*.016;
+      shader.current.uniforms.rain.value=storm;
+    }
+    const sun=scene.getObjectByName("dharma-sun") as THREE.DirectionalLight;
+    const day=THREE.MathUtils.smoothstep(Math.cos(t*.016),-.24,.48);
+
+    if(sun){
+      sun.intensity=(.68+day*3.72)*(1-.52*storm);
+      sun.position.x=9+18*Math.sin(t*.016);
+      sun.color.setRGB(.39+.61*day,.56+.2*day,1-.48*day);
+    }
+    scene.environmentIntensity=.18+.48*day;
+    if(scene.fog instanceof THREE.FogExp2)scene.fog.density=.022+.017*storm+.005*(1-day);
     sky.current?.position.copy(camera.position);
     flock.position.set(((t*2+21)%90)-48,10+Math.sin(t*.38),-20);
     flock.children.forEach((bird,i)=>bird.children.forEach(wing=>{
@@ -149,13 +195,13 @@ export function Horizon({kingdom}:{kingdom:boolean}){
     }
   });
   return <>
-    {kingdom&&<>
       <mesh ref={sky} scale={200} renderOrder={-5}>
         <sphereGeometry args={[1,48,24]}/>
-        <shaderMaterial side={THREE.BackSide} depthWrite={false}
+        <shaderMaterial ref={shader} uniforms={atmosphere} side={THREE.BackSide} depthWrite={false}
           vertexShader="varying vec3 ray; void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}"
           fragmentShader={skyFragment}/>
       </mesh>
+    {kingdom&&<>
       <mesh rotation-x={-Math.PI/2} position-y={-.85}>
         <circleGeometry args={[110,64]}/><meshStandardMaterial color="#78674a"/>
       </mesh>
@@ -164,6 +210,10 @@ export function Horizon({kingdom}:{kingdom:boolean}){
       </mesh>)}
       <primitive object={city}/>
     </>}
+    <lineSegments ref={rain} frustumCulled={false}>
+      <bufferGeometry><bufferAttribute attach="attributes-position" args={[drops.slice(),3]}/></bufferGeometry>
+      <lineBasicMaterial transparent depthWrite={false} color="#b4d6ec"/>
+    </lineSegments>
     <primitive object={flock}/>
     <points ref={dust}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[motes,3]}/></bufferGeometry>

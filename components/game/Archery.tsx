@@ -3,6 +3,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGameStore } from "@/game/store";
 import { currentBeat } from "@/content/story";
+import {target,scoreShot} from "@/game/travel";
+import {trialClock} from "./clock";
 import { arrowModel } from "./Regalia";
 
 export function LotusTarget(){
@@ -43,7 +45,7 @@ export function Archery({setDraw,releasePose,player,enemy,opening}:{
     }
     function begin(e:KeyboardEvent|MouseEvent){
       const s=state();
-      if(opening||s.menuOpen||s.line>=0||s.storyFinished||s.weapon!=="Bow"||s.chapter===7||flight.current||drawing.current!==null)return;
+      if(opening||s.menuOpen||s.line>=0||(s.travel.away===null&&(s.storyFinished||s.chapter===7))||s.weapon!=="Bow"||flight.current||drawing.current!==null)return;
       if(e instanceof KeyboardEvent){
         if(e.repeat||e.code!=="KeyX")return;
       }else if(e.button!==0||(!(e.target instanceof HTMLCanvasElement)&&!document.pointerLockElement))return;
@@ -61,10 +63,18 @@ export function Archery({setDraw,releasePose,player,enemy,opening}:{
       const start=releasePose();
       if(start.distanceTo(player)>2.5||power<.15)start.copy(player).add(new THREE.Vector3(0,1.39,0));
       const focus=b.act==="fight"?enemy.clone().add(new THREE.Vector3(0,1.2,0)):new THREE.Vector3(b.x,1.42,b.z);
-      const lock=(b.act==="archery"||b.act==="fight")&&s.targetLocked;
+      const lock=s.travel.away===null&&(b.act==="archery"||b.act==="fight")&&s.targetLocked;
       const aim=lock?focus.clone().sub(start):camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(15.6).add(camera.position).sub(start);
+      if(s.trial){
+        const [x,y,z]=target(s.trial.tier,trialClock.time);
+        const direction=camera.getWorldDirection(new THREE.Vector3());
+        const point=s.trial.tier===0?new THREE.Vector3(x,y,z):
+          camera.position.clone().addScaledVector(direction,(z-camera.position.z)/Math.min(-.1,direction.z));
+        aim.copy(point).sub(start);
+        useGameStore.setState({trial:{...s.trial,shots:s.trial.shots+1}});
+      }
       const range=8+power*25;
-      const distance=lock?Math.min(aim.length(),range):range;
+      const distance=lock||s.trial?Math.min(aim.length(),range):range;
       const end=start.clone().addScaledVector(aim.normalize(),distance);
       impact.current=0;
       flight.current={start,end,time:0,duration:.34+distance*.036,power,scene:s.chapter+"-"+s.storyStep};
@@ -87,8 +97,9 @@ export function Archery({setDraw,releasePose,player,enemy,opening}:{
     const s=useGameStore.getState(),b=currentBeat(chapter,storyStep,s.decisions)!;
     const marker=document.getElementById("aim-marker");
     if(marker){
-      const locked=s.targetLocked&&(b.act==="archery"||b.act==="fight");
+      const locked=s.travel.away===null&&s.targetLocked&&(b.act==="archery"||b.act==="fight");
       const center=locked?(b.act==="fight"?enemy.clone().add(new THREE.Vector3(0,1.2,0)):new THREE.Vector3(b.x,1.42,b.z)).project(camera):new THREE.Vector3();
+      if(s.trial?.tier===0)center.set(0,1.42,0).project(camera);
       marker.style.left=(50+50*center.x)+"%";
       marker.style.top=(50-50*center.y)+"%";
       marker.style.opacity=center.z>1||center.z< -1?"0":"1";
@@ -127,6 +138,20 @@ export function Archery({setDraw,releasePose,player,enemy,opening}:{
     trail.current.quaternion.copy(model.current.quaternion);
     trail.current.scale.z=Math.min(1.55,p.distanceTo(f.start)*.6);
     trail.current.translateZ(-trail.current.scale.z*.5);
+    if(s.travel.away!==null){
+      if(f.time<1&&p.y>0)return;
+      flight.current=null;
+      if(s.trial){
+        const [x,y,z]=target(s.trial.tier,trialClock.time);
+        const points=scoreShot(Math.hypot(p.x-x,p.y-y,p.z-z));
+        if(points){
+          useGameStore.setState({trial:{...s.trial,score:s.trial.score+points,hits:s.trial.hits+1}});
+          window.dispatchEvent(new Event("game:bell"));
+        }
+        s.setToast(points?"+"+points+" • Lotus hit":"Miss • lead the moving target and draw longer");
+      }
+      return;
+    }
     const center=b.act==="fight"?enemy.clone().add(new THREE.Vector3(0,1.15,0)):new THREE.Vector3(b.x,1.42,b.z);
     const nearest=new THREE.Line3(prev,p).closestPointToPoint(center,true,new THREE.Vector3());
     const hit=nearest.distanceTo(center)<(b.act==="fight"?.73:.86);

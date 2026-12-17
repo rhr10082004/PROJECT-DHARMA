@@ -49,9 +49,17 @@ After the device administrator resolves the rules assembly block through the app
 
 This builds the editor target, bootstraps assets, runs Unreal automation and checks the separate art review map `/Game/Dharma/Forest/L_TatakaTerrain`. Add `-CheckAyodhya` for the city content check. Logs go to `D:\GameDevelopment\BuildLogs`. See [next task](NEXT_TASK.md) and [visual validation](VISUAL_VALIDATION.md) for the remaining gameplay checks.
 
-## Browser prototype
+## Browser adventure
 
 The Next.js and Three.js project runs independently of Unreal. Its controls, saves and test results apply only to the web version.
+
+### Start in Ayodhya
+
+Choose New Game, enter the court and walk towards Lakshmana to start the ten-chapter story. For a side assignment, turn left from the starting path, approach Madhava, and press E. Recover the Palace seal north of the lotus pool and return it to him. The atlas reveals the location after you accept.
+
+Follow the mint marker to the flags and press E to travel. The six compact zones connect Ayodhya, Dandaka Forest, Panchavati, Kishkindha, Setu Coast and Lanka. The atlas offers fast travel to visited regions. Return to story restores the position where you left the campaign.
+
+The world includes twelve optional retrieval missions, twenty-four relics and eight honours. The optional missions and characters are gameplay adaptations. Visit the lotus range for timed still, moving and distance trials. Hold X or the left mouse button to draw and release to fire. Aim ahead of the moving targets. Each trial keeps the five best scores on this device. Three hits in one round complete the daily challenge, which resets at midnight UTC.
 
 ### Run locally
 
@@ -64,22 +72,29 @@ Open `http://localhost:3000/play`.
 
 ### Controls
 
-- WASD: move
-- Shift: sprint
-- Mouse click: attack
-- C: switch first/third-person camera
-- Escape or Journey: open menu
+| Input | Action |
+| --- | --- |
+| WASD, Shift, Space | Move, sprint, jump |
+| Click canvas, move mouse | Capture pointer and turn camera |
+| Arrow keys | Adjust aim without pointer capture |
+| E, G | Interact, follow the story path |
+| B, X, L | Swap gear, draw and release, lock on in story encounters |
+| C, Escape | Switch camera, pause |
+| M, J, I, P, Y | Atlas, journal, inventory, honours, archery |
+| Touch | Drag the open view to look and use the movement and action buttons |
 
 ### Verification
 
 ```powershell
 npm test
 npm run build
+$env:PD_TEST_PRODUCTION="1"
+npm run test:e2e -- --workers=1
 ```
 
 ### Cloud saves (optional)
 
-The game works without an account using local browser checkpoints. To enable passwordless accounts and cross-device saves, create a Supabase project, apply `supabase/migrations/0001_initial.sql`, then add these Vercel environment variables:
+The game works without an account using local browser checkpoints. Full checkpoints and archery results stay in local browser storage. To enable passwordless accounts and profile synchronization, create a Supabase project, apply `supabase/migrations/0001_initial.sql`, then add these Vercel environment variables:
 
 ```text
 NEXT_PUBLIC_SUPABASE_URL

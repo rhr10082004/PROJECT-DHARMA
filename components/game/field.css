@@ -1,0 +1,54 @@
+.field-map,.tools,.field-prompt,.round{position:absolute;z-index:8;color:#ffe3ab;background:#091f23e8;border:1px solid #b98a4d;font:13px Georgia,serif}
+.field-map{bottom:24px;right:24px;padding:8px;display:grid;justify-items:center;gap:5px;border-radius:6px;box-shadow:0 8px 28px #05141e55}
+.radar,.atlas{background:radial-gradient(ellipse,#345843,#142d32);border:1px solid #b98a4d}
+.radar{height:100px;width:110px;border-radius:50%}
+.atlas{width:100%;max-height:49vh}
+.tools{left:24px;bottom:24px;display:flex}
+.tools button,.round button,.codex button,.touchpad button{padding:10px 14px;color:#fce4b3;background:#102d30;border:1px solid #c495455e;cursor:pointer}
+.tools button:hover,.codex button:hover,.codex button[aria-pressed=true],.touchpad button:active{color:#301a12;background:#ffd48b}
+.field-prompt,.round{bottom:16%;left:50%;transform:translateX(-50%);padding:12px 20px;font-size:17px;white-space:nowrap}
+.round{bottom:auto;top:16%;font-size:15px}
+.field-prompt{background:#f7cd81;color:#321a10}
+.game-shell:has(.codex) .overlay-menu,.game-shell:has(.codex) .story-task{display:none}
+.codex{position:absolute;inset:0;z-index:22;display:grid;place-items:center;background:#04111ac7;backdrop-filter:blur(12px);color:#f5e7c7;font:15px/1.55 system-ui}
+.codex section{padding:clamp(14px,3vw,36px);background:linear-gradient(130deg,#0d2334,#102e29);border:1px solid #ad8244;width:min(94vw,870px);height:min(90dvh,740px);overflow:auto}
+.codex header,.codex nav{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:16px;color:#f7c780;font-size:12px;letter-spacing:.08em}
+.codex nav button{flex:1}
+.codex button:disabled{opacity:.48}
+.codex h2,.codex h3{font:28px Georgia;color:#ffdb91;margin:18px 0 10px}
+.codex h3{font-size:21px}
+.codex p{margin:8px 0;color:#d0d9d2}
+.codex article,.codex details{padding:11px 0;border-bottom:1px solid #e6be793d}
+.codex summary{cursor:pointer}
+.spread{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:14px}
+.field-map progress,.codex progress{display:block;width:100%;height:5px;accent-color:#f7ab4d}
+.touchpad{display:none}
+.game-shell:has(.tools) .equipment{bottom:76px}
+@media(max-width:720px){.spread{grid-template-columns:1fr}.codex nav button,.tools button{font-size:12px;padding:7px}.field-map{bottom:12px;right:10px}.radar{width:77px;height:70px}.tools{bottom:12px;left:10px}.round{font-size:11px;padding:4px}.game-shell .story-task{max-width:40%;padding:8px}.story-task strong{font-size:15px}}
+@media(pointer:coarse){
+ .touchpad{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;bottom:8px;left:8px;right:8px;z-index:9;gap:2px;touch-action:none;pointer-events:none}
+ .touchpad button{pointer-events:auto;user-select:none;touch-action:none;padding:8px 3px;background:#071d28c4;font-size:12px}
+ .touch-look{position:fixed;inset:25% 0 24%;pointer-events:auto;touch-action:none;z-index:-1}
+ .field-map{top:8px;bottom:auto;right:auto;left:8px;font-size:11px;padding:3px}
+ .radar{height:52px;width:64px}
+ .tools{bottom:164px;left:8px}.tools button{padding:6px;font-size:11px}
+ .game-shell .status-bars{top:124px;left:8px}.field-prompt{bottom:202px;z-index:10;font-size:13px}
+ .game-shell .menu-toggle{top:8px}.game-shell .hud-hint{display:none}
+ .game-shell .story-task{z-index:10;top:8px;padding:6px}
+ .game-shell .toast{bottom:45%;font-size:12px;pointer-events:none}
+ .round{z-index:11}
+}
+@media(pointer:coarse) and (max-height:540px){.touchpad{grid-template-columns:repeat(7,1fr)}.tools{bottom:88px}.field-prompt{bottom:130px}.game-shell .status-bars{display:none}}
+
+
+.game-shell:has(.field-map) .hud-hint{right:175px;bottom:36px}
+.game-shell:has(.tools) .show-help .controls{bottom:132px}
+.game-shell:has(.tools) .toast{bottom:27%;pointer-events:none}
+@media (max-width:800px){.game-shell:has(.field-map) .hud-hint{display:none}}
+@media (pointer:coarse){
+ .game-shell .menu-toggle{left:40%;padding:6px}
+ .game-shell:has(.tools) .toast{bottom:48%}
+ .touchpad button{min-height:36px}
+ .touchpad{bottom:max(8px,env(safe-area-inset-bottom))}
+ .game-shell .arrival{overflow:auto}
+}

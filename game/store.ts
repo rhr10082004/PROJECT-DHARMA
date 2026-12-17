@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import {fresh,travelSchema,medals,type Trial,type Travel} from "./travel";
+import {chapterLand} from "./lands";
 import { create } from "zustand";
 import { currentBeat, story, lampPromise, marched, type Act } from "../content/story";
 import { quests } from "../content/quests";
@@ -15,6 +17,11 @@ const legacyQuestIds = new Set([
 ]);
 
 interface GameState {
+  travel:Travel;
+  trial:Trial|null;
+  reward:(patch:Partial<Travel>,xp:number,text:string)=>void;
+  visit:(land:number|null,viaRoad?:boolean)=>void;
+  checkpoint:()=>void;
   storyStep:number;
   line:number;
   storyFinished:boolean;
@@ -76,9 +83,32 @@ interface GameState {
 
 export const useGameStore = create<GameState>((set, get) => ({
   storyStep:0,line:-1,storyFinished:false,
+  travel:fresh(),trial:null,
+  checkpoint:()=>{
+    try{writeSave(get(),"project-dharma-story")}catch{set({toast:"Checkpoint storage unavailable"})}
+  },
+  reward:(patch,amount,text)=>{
+    const s=get(), travel={...s.travel,...patch};
+    const badges=(t:Travel)=>medals(t,s.completedQuests.length,s.chapter>1||s.storyStep>0).filter(([,n,g])=>n>=g).map(([name])=>name);
+    const before=badges(s.travel);
+    const earned=badges(travel).filter(name=>!before.includes(name));
+    const xp=s.xp+amount;
+    const notice=[text,amount?"+"+amount+" XP":"",...earned].filter(Boolean).join(" • ");
+    set({travel,xp,level:1+Math.floor(xp/200),...(notice?{toast:notice}:{})});
+    get().checkpoint();
+  },
+  visit:(land,viaRoad=false)=>{
+    const s=get(),t=s.travel;
+    if(s.trial||s.line>=0)return;
+    if(land!==null&&!t.visited.includes(land)&&(!viaRoad||land!==((t.away??chapterLand(s.chapter))+1)%6))return;
+    const first=land!==null&&!t.visited.includes(land);
+    const home=t.away===null?s.position:t.home;
+    set({menuOpen:false,targetLocked:false,position:land===null?home:[0,0,8]});
+    get().reward({away:land,home,visited:first?[...t.visited,land]:t.visited},first?60:0,first?"New region discovered":"");
+  },
   trigger:(act,x,z)=>{
     const s=get(),beat=currentBeat(s.chapter,s.storyStep,s.decisions);
-    if(!beat||s.menuOpen||s.storyFinished||s.line>=0||s.health<=0||beat.act!==act)return false;
+    if(s.travel.away!==null||s.trial||!beat||s.menuOpen||s.storyFinished||s.line>=0||s.health<=0||beat.act!==act)return false;
     if(act==="archery"&&s.weapon!=="Bow")return false;
     if(act!=="fight"&&act!=="guard"&&!(Math.hypot(x-beat.x,z-beat.z)<=2.75))return false;
     set({line:0,toast:"",targetLocked:false});
@@ -97,7 +127,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const chapter=done&&!storyFinished?s.chapter+1:s.chapter;
     const xp=s.xp+(done?120:15);
     const lesson=story[chapter-1][done?0:step]?.act==="archery";
-    set({chapter,storyFinished,decisions,line:-1,storyStep:done?0:step,xp,level:1+Math.floor(xp/200),
+    const visited=Array.from(new Set([...s.travel.visited,chapterLand(chapter)]));
+    set({travel:{...s.travel,visited},chapter,storyFinished,decisions,line:-1,storyStep:done?0:step,xp,level:1+Math.floor(xp/200),
       weapon:lesson?"Bow":s.weapon,
       currentQuest:quests[chapter-1].id,enemyHealth:100,bossPhase:1,targetLocked:lesson,
       defeated:s.defeated+Number(beat.act==="fight"),
@@ -154,7 +185,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   })),
   setChapter: (chapter) => {
     const selected=Math.min(story.length,Math.max(1,Math.trunc(chapter)||1));
-    set({chapter:selected,storyStep:0,line:-1,storyFinished:false,position:[0,0,8],
+    set({trial:null,travel:{...get().travel,away:null},chapter:selected,storyStep:0,line:-1,storyFinished:false,position:[0,0,8],
       currentQuest:quests[selected-1].id,enemyHealth:100,bossPhase:1,targetLocked:false,
       health:100,stamina:100,healingDraughts:3,menuOpen:false,toast:""});
   },
@@ -202,8 +233,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     return { sfxVolume: value };
   }),
   save: () => {
-    writeSave(get(),"project-dharma-save");
-    set({ toast: "Journey saved" });
+    try{writeSave(get(),"project-dharma-save");set({toast:"Journey saved"})}
+    catch{set({toast:"Storage unavailable"})}
   },
   load:()=>readSave("project-dharma-save",set),
   reset:()=>set(initialState()),
@@ -212,7 +243,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 function writeSave(state:GameState,key:string){
     const payload = {
       storyStep:state.storyStep,storyFinished:state.storyFinished,enemyHealth:state.line>=0?100:state.enemyHealth,
-      version: 4,
+      version: 4,travel:state.travel,
       health: state.health,
       stamina: state.stamina,
       xp: state.xp,
@@ -282,7 +313,8 @@ function readSave(key:string,set:(state:Partial<GameState>)=>void){
       if (save.weapon !== "Bow" && save.weapon !== "Sword") save.weapon = "Bow";
       const storyStep=Number.isInteger(save.storyStep)&&story[chapter-1][save.storyStep??0]?save.storyStep??0:0;
       set({
-        ...save,
+        ...save,trial:null,
+        travel:save.travel?travelSchema.parse(save.travel):{...fresh(),visited:Array.from(new Set([0,chapterLand(chapter)]))},
         storyStep,line:-1,storyFinished:chapter===10&&save.storyFinished===true,
         decisions:Array.isArray(save.decisions)?save.decisions:[],
         enemyHealth:save.enemyHealth&&save.enemyHealth>0?save.enemyHealth:100,
@@ -301,6 +333,7 @@ function readSave(key:string,set:(state:Partial<GameState>)=>void){
 }
 function initialState():Partial<GameState>{
   return {
+    travel:fresh(),trial:null,
     storyStep:0,line:-1,storyFinished:false,
     health: 100,
     stamina: 100,

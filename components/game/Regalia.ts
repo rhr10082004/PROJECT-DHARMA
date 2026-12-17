@@ -1,3 +1,4 @@
+import {useGameStore} from "@/game/store";
 import * as THREE from "three";
 
 function ornament(parent:THREE.Object3D, geometry:THREE.BufferGeometry, color:string,x=0,y=0,z=0,metal=.2){
@@ -33,7 +34,7 @@ export function regalia(chest:THREE.Group){
     quiver.add(arrow);
   }
   const arc=new THREE.CatmullRomCurve3([[-.85,-.165],[-.73,-.22],[-.49,-.073],[-.24,.037],[0,0],[.24,.037],[.49,-.073],[.73,-.22],[.85,-.165]].map(([y,z])=>new THREE.Vector3(0,y,z)));
-  ornament(bow,new THREE.TubeGeometry(arc,42,.027,9,false),"#783612");
+  const limb=ornament(bow,new THREE.TubeGeometry(arc,42,.027,9,false),"#783612");
   for(const s of [-1,1]){
     ornament(bow,new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0,.05,.1,.15,.2].map(t=>arc.getPoint(s===1?1-t:t))),14,.03,8,false),gold,0,0,0,.7);
     ornament(bow,new THREE.CylinderGeometry(.038,.038,.047,10),gold,0,s*.12,.014,.7);
@@ -52,6 +53,8 @@ export function regalia(chest:THREE.Group){
 
   const hand=new THREE.Vector3(),other=new THREE.Vector3();
   return (left:THREE.Group,right:THREE.Group,archer:boolean,raised:number,carrying:boolean,blocking:boolean,drawing:boolean,tip:THREE.Vector3,orientation:THREE.Quaternion)=>{
+    const finish=useGameStore.getState().travel.finish;
+    limb.material.color.set(finish==="Jade"?"#16ca98":finish==="Sun gold"?"#ffcc37":"#783612");
     bow.visible=carrying&&archer;blade.visible=shield.visible=carrying&&!archer;
     if(!carrying)return;
     chest.updateWorldMatrix(true,false);

@@ -1,5 +1,8 @@
-﻿"use client";
+"use client";
 
+import {landOf,near,interact,target} from "@/game/travel";
+import {Field,FieldUI,free,heading as compass,trialClock} from "./Field";
+import { walk,lands } from "@/game/lands";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import { Horizon } from "./Horizon";
@@ -78,7 +81,16 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
     playerPosition.set(...store.position);
   },[store.position]);
   useEffect(()=>{
+    const look=(event:Event)=>{
+      const [dx,dy]=(event as CustomEvent).detail;
+      yaw.current-=dx*.006;
+      pitch.current=THREE.MathUtils.clamp(pitch.current+dy*.006,-.28,.76);
+    };
+    const clear=()=>{keys.current={};playerCombat.blocking=false};
+    window.addEventListener("field:look",look);
+    window.addEventListener("blur",clear);
     const guide=()=>{
+      if(free(store))return;
       const beat=currentBeat(store.chapter,store.storyStep,store.decisions);
       if(!beat||isDuel(beat)||beat.act==="archery"||store.menuOpen||store.line>=0||opening||store.storyFinished)return;
       const destination=store.chapter+"-"+store.storyStep;
@@ -88,23 +100,35 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
     const down=(e:KeyboardEvent)=>{
       if(e.repeat || (store.menuOpen && e.code!=="Escape"))return;
       if(opening)finish();
-      if(store.storyFinished)return;
+      if(store.storyFinished&&!free(store))return;
       if(store.line>=0){
         if(e.code==="KeyE"||e.code==="Enter")store.respond();
         if(e.code==="Digit1"||e.code==="Digit2")store.respond(e.code==="Digit1"?1:2);
         return;
       }
       keys.current[e.code]=true;
+      if(store.trial&&e.code!=="Escape")return;
       if(e.code==="KeyG")guide();
       if(["KeyW","KeyS","KeyA","KeyD","KeyQ","KeyE","Escape"].includes(e.code))walkingTo.current="";
       if(e.code==="KeyC"){store.setCameraMode(store.cameraMode==="third"?"first":"third")}
       if(e.code==="Escape")store.toggleMenu();
       if(e.code==="KeyF")playerCombat.blocking=true;
       if(e.code==="KeyF")playerCombat.parryUntil=performance.now()+240;
-      if(e.code==="KeyB"&&store.chapter!==7)store.setWeapon(store.weapon==="Bow"?"Sword":"Bow");
+      if(e.code==="KeyB"&&(store.chapter!==7||free(store)))store.setWeapon(store.weapon==="Bow"?"Sword":"Bow");
       if(e.code==="KeyL")store.toggleTargetLock();
       if(e.code==="KeyE"){
         const b=currentBeat(store.chapter,store.storyStep,store.decisions)!;
+        const r=landOf(store),o=near(r,store.travel,playerPosition.x,playerPosition.z);
+        if(o&&(free(store)||(!isDuel(b)&&b.act!=="archery"&&Math.hypot(playerPosition.x-b.x,playerPosition.z-b.z)>2.75))){
+          store.setPosition([playerPosition.x,0,playerPosition.z]);
+          if(o.kind==="road")store.visit((r+1)%6,true);
+          else {
+            const result=interact(store.travel,r,o);
+            if(result)store.reward(result.patch,result.xp,result.text);
+          }
+          return;
+        }
+        if(free(store)){store.setToast("Approach a traveller, relic or gate");return;}
         if(!isDuel(b)&&b.act!=="jump"&&b.act!=="archery"){
           if(!store.trigger(b.act,playerPosition.x,playerPosition.z))store.setToast("Move closer to the gold circle");
         }
@@ -137,10 +161,11 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
     const context=(e:MouseEvent)=>e.preventDefault();
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",move);window.addEventListener("mousedown",attack);
     window.addEventListener("contextmenu",context);
-    return()=>{window.removeEventListener("game:guide",guide);window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",move);window.removeEventListener("mousedown",attack);window.removeEventListener("contextmenu",context)};
+    return()=>{window.removeEventListener("field:look",look);window.removeEventListener("blur",clear);window.removeEventListener("game:guide",guide);window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",move);window.removeEventListener("mousedown",attack);window.removeEventListener("contextmenu",context)};
   },[store,opening,finish]);
   useFrame((_,delta)=>{
-    if(!ref.current||store.menuOpen)return;
+    if(!ref.current)return;
+    if(store.menuOpen){keys.current={};playerCombat.blocking=false;walkingTo.current="";return;}
     if(!started.current){
       started.current=true;ready();
       if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)finish();
@@ -154,9 +179,12 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
       if(t===1)finish();
       return;
     }
+    if(keys.current.ArrowUp)pitch.current=Math.max(-.28,pitch.current-delta*.55);
+    if(keys.current.ArrowDown)pitch.current=Math.min(.76,pitch.current+delta*.55);
+    compass.yaw=yaw.current;
     if(keys.current.ArrowLeft)yaw.current+=delta*1.9;
     if(keys.current.ArrowRight)yaw.current-=delta*1.9;
-    if(store.line>=0||store.storyFinished){
+    if(store.line>=0||(store.storyFinished&&!free(store))){
       keys.current={};
       pose.current.speed=0;pose.current.guard=false;pose.current.air=false;
       playerCombat.blocking=false;playerCombat.verticalVelocity=0;
@@ -175,6 +203,7 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
     const objective=currentBeat(store.chapter,store.storyStep,store.decisions)!;
     let forward=(keys.current.KeyW?1:0)-(keys.current.KeyS?1:0);
     const side=(keys.current.KeyD?1:0)-(keys.current.KeyA?1:0);
+    if(free(store))walkingTo.current="";
     if(walkingTo.current===store.chapter+"-"+store.storyStep){
       const p=ref.current.position;
       const x=objective.x-p.x,z=objective.z-p.z;
@@ -197,20 +226,17 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
     const travel=dodging&&!side&&!forward?-1:forward;
     const dx=(-Math.sin(yaw.current)*travel+Math.cos(yaw.current)*side)*speed;
     const dz=(-Math.cos(yaw.current)*travel-Math.sin(yaw.current)*side)*speed;
-    const royal=[1,3,10].includes(store.chapter);
     const p=ref.current.position;
-    const nextZ=THREE.MathUtils.clamp(p.z+dz,royal?-16: -30,royal?14:30);
-    const limit=royal?(nextZ> -7.6&&nextZ<9.6?5.5:11.5):30;
-    p.x=THREE.MathUtils.clamp(p.x+dx,-limit,limit);
-    p.z=nextZ;
+    const [nx,nz]=store.trial?[0,8]:walk(p.x,p.z,dx,dz,landOf(store));
+    p.x=nx;p.z=nz;
     playerCombat.verticalVelocity-=18*delta;
     ref.current.position.y=Math.max(0,ref.current.position.y+playerCombat.verticalVelocity*delta);
     if(ref.current.position.y===0&&playerCombat.verticalVelocity<0){
-      if(pose.current.air&&store.chapter===7)store.trigger("jump",ref.current.position.x,ref.current.position.z);
+      if(pose.current.air&&!free(store)&&store.chapter===7)store.trigger("jump",ref.current.position.x,ref.current.position.z);
       playerCombat.verticalVelocity=0;
     }
-    const focus=objective.act==="archery"?new THREE.Vector3(objective.x,0,objective.z):enemyPosition;
-    const locked=store.targetLocked&&(objective.act==="archery"||isDuel(objective));
+    const focus=store.trial?new THREE.Vector3(...target(store.trial.tier,trialClock.time)):objective.act==="archery"?new THREE.Vector3(objective.x,0,objective.z):enemyPosition;
+    const locked=store.trial?.tier===0||(!free(store)&&store.targetLocked)&&(objective.act==="archery"||isDuel(objective));
     const heading=locked?Math.atan2(focus.x-ref.current.position.x,focus.z-ref.current.position.z):yaw.current+Math.PI;
     const turn=heading-ref.current.rotation.y;
     ref.current.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-19*delta));
@@ -222,14 +248,19 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
       window.dispatchEvent(new CustomEvent("game:stride",{detail:stride}));
     playerPosition.copy(ref.current.position);
     const now=performance.now();
-    if(now>=positionSaveUntil.current){
+    if(!store.trial&&now>=positionSaveUntil.current){
       positionSaveUntil.current=now+500;
       const p=ref.current.position;
       store.setPosition([p.x,p.y,p.z]);
     }
+    if(store.trial){
+      camera.position.lerp(new THREE.Vector3(1.1,1.72,10.5),1-Math.exp(-12*delta));
+      camera.lookAt(-Math.sin(yaw.current)*15,1.42-15*Math.tan(pitch.current),8-Math.cos(yaw.current)*15);
+    }
     if(running)store.setStamina(store.stamina-24*delta);
     else if(store.stamina<100)store.setStamina(store.stamina+12*delta);
     const position=ref.current.position;
+    if(!store.trial){
     if(store.cameraMode==="third"&&keys.current.KeyV){
       camera.position.lerp(new THREE.Vector3(position.x-1.5,position.y+1.4,position.z-2.65),1-Math.exp(-13*delta));
       camera.lookAt(position.x,position.y+1.18,position.z);
@@ -268,13 +299,14 @@ function Player({opening,entering,ready,finish}:{opening:boolean;entering:boolea
       if(locked)camera.lookAt(focus.x,1.42,focus.z);
       else camera.lookAt(position.x-Math.sin(yaw.current)*10,position.y+1.68-10*Math.tan(pitch.current),position.z-Math.cos(yaw.current)*10);
     }
+    }
     pose.current.speed=running?1.38:forward||side?1:0;
     pose.current.guard=playerCombat.blocking;
     pose.current.air=position.y>.01;
   });
   return <><Archery setDraw={setDraw} releasePose={releasePose} player={playerPosition} enemy={enemyPosition} opening={opening}/>
   <group ref={ref} position={[0,0,8]} visible={store.cameraMode==="third"||store.line>=0}>
-    <Human role={store.chapter===7?"hanuman":"hero"} state={pose}/>
+    <Human role={store.chapter===7&&!free(store)?"hanuman":"hero"} state={pose}/>
   </group></>;
 }
 
@@ -434,6 +466,7 @@ function ForestTerrain(){
 
 function ForestStream() {
   const texture=useMemo(()=>createStreamTexture(),[]);
+  useEffect(()=>()=>texture.dispose(),[texture]);
   const textureRef=useRef(texture);
   const water=useRef<THREE.Mesh>(null);
   useFrame((_,delta)=>{
@@ -482,8 +515,35 @@ function Meadow(){
   return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors side={THREE.DoubleSide}/></mesh>;
 }
 
+function Ravine({mountain}:{mountain:boolean}){
+  const surface=useSurface("rock_ground",3);
+  const ridge=useMemo(()=>{
+    const geo=new THREE.PlaneGeometry(80,80,110,110);
+    geo.rotateX(-Math.PI/2);
+    const a=geo.attributes.position;
+    for(let i=0;i<a.count;i++){
+      const x=a.getX(i),z=a.getZ(i);
+      const edge=THREE.MathUtils.smoothstep(Math.max(Math.abs(x),Math.abs(z)),29,39);
+      const folds=Math.abs(Math.sin(x*.23+z*.16)+Math.cos(z*.38)+.3*Math.sin(x*.7-z*.8));
+      a.setY(i,-.4+edge*(5+folds*(mountain?8:3)));
+    }
+    geo.computeVertexNormals();return geo;
+  },[mountain]);
+  return <group>
+    <mesh geometry={ridge} castShadow receiveShadow><meshStandardMaterial {...surface} color={mountain?"#c29571":"#819477"}/></mesh>
+    <group position={[mountain?11:-13,0,-9]}>
+      {[-1,1].map(sign=><mesh key={sign} castShadow position={[sign*2.9,1.5,0]} scale={[1.6,3.3,2.9]} rotation-z={sign*.24}>
+        <dodecahedronGeometry args={[1,1]}/><meshStandardMaterial {...surface} color="#827765"/>
+      </mesh>)}
+      <mesh position={[0,4.5,-.3]} scale={[4.6,1.65,3.3]} castShadow><dodecahedronGeometry args={[1,1]}/><meshStandardMaterial {...surface} color="#657357"/></mesh>
+      <mesh position={[0,1.3,-2.9]} scale={[4,3,1.35]} castShadow><dodecahedronGeometry args={[1,1]}/><meshStandardMaterial {...surface} color="#645649"/></mesh>
+    </group>
+  </group>
+}
+
 function World(){
-  const chapter=useGameStore((state)=>state.chapter);
+  const expedition=useGameStore(s=>s.travel.away);
+  const chapter=useGameStore(s=>expedition===null?s.chapter:[1,2,5,6,8,9][expedition]);
   const palettes=["#e3c490","#071a12","#593c2f","#101b14","#17150f","#12271d","#211e31","#11324b","#35151b","#433329"];
   const fogColors=["#e3c490","#071a12","#593c2f","#101b14","#17150f","#12271d","#211e31","#11324b","#35151b","#433329"];
   const background=palettes[chapter-1]??palettes[0];
@@ -494,15 +554,15 @@ function World(){
   return <>
     <color attach="background" args={[background]}/>
     <fogExp2 attach="fog" args={[fogColor,.026]}/>
-    <Horizon kingdom={royal}/>
+    <Horizon kingdom={royal||chapter===9}/>
     <Environment files="/assets/venice_sunset_hdri.hdr" environmentIntensity={night?.22:.72}/>
     <hemisphereLight intensity={night?.42:.88} color="#daeaff" groundColor="#987355"/>
-    <directionalLight castShadow position={[9,13,-23]} shadow-camera-left={-22} shadow-camera-right={22} shadow-camera-top={22} shadow-camera-bottom={-22} shadow-normalBias={.014} shadow-radius={3} intensity={night?1.75:4.4} color={night?"#99caff":"#ffdbad"} shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
+    <directionalLight name="dharma-sun" castShadow position={[9,13,-23]} shadow-camera-left={-22} shadow-camera-right={22} shadow-camera-top={22} shadow-camera-bottom={-22} shadow-normalBias={.014} shadow-radius={3} intensity={night?1.75:4.4} color={night?"#99caff":"#ffdbad"} shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
     <directionalLight position={[-4,7,6]} intensity={.62} color="#d9eeff"/>
     {royal?<RoyalCourt/>:<ForestTerrain/>}
     {!coast&&!royal&&<Meadow/>}
     {!coast&&<Grove garden={royal}/>}
-    {coast&&<group>
+    {coast&&<group><mesh position={[-6,.02,-14]}><boxGeometry args={[9,.14,4.2]}/><meshStandardMaterial color="#997859"/></mesh>
       <mesh rotation-x={-Math.PI/2} position={[0,.06,-13]}>
         <planeGeometry args={[86,48]}/><meshStandardMaterial color="#166677" roughness={.23} metalness={.4}/>
       </mesh>
@@ -510,10 +570,15 @@ function World(){
         <boxGeometry args={[9,.14,1.76]}/><meshStandardMaterial color={i%2?"#836a4d":"#917859"}/>
       </mesh>)}
     </group>}
-    <StoryScene/>
+    {expedition===null&&<StoryScene/>}
+    <Field/>
     {!coast&&!royal&&<ForestStream/>}
     {!royal&&<Shrine/>}
     {chapter===6&&<Courtyard/>}
+    {(chapter===2||chapter===6)&&<Ravine mountain={chapter===6}/>}
+    {royal&&<group position={[0,0,12]} scale={.73}><Courtyard/></group>}
+    {chapter===9&&<group position={[0,0,-39]}><RoyalCourt/></group>}
+    {chapter===5&&<group position={[1,0,16]}><Courtyard/></group>}
   </>;
 }
 
@@ -579,30 +644,31 @@ export default function Game(){
   };
   return <main className="game-shell">
     <div className="game-canvas" onClick={()=>{
-      if(!document.pointerLockElement&&!store.menuOpen)document.body.requestPointerLock?.()?.catch(()=>{});
+      if(!matchMedia("(pointer: coarse)").matches&&!document.pointerLockElement&&!store.menuOpen)document.body.requestPointerLock?.()?.catch(()=>{});
     }}><Canvas shadows={store.graphicsPreset!=="Low"} dpr={[1,({Low:1,Medium:1.25,High:1.5,Ultra:2})[store.graphicsPreset]??1.5]} camera={{position:[-2.8,10.6,5],fov:55}} gl={{antialias:true,toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.04,powerPreference:"high-performance"}}>
-        <World/><Player opening={introOpen} entering={entering} ready={()=>{
+        <World/><Player key={String(store.travel.away)+"-"+String(store.trial?.tier)} opening={introOpen} entering={entering} ready={()=>{
           setReady(true);
           try{setCanResume(!!localStorage.getItem("project-dharma-story"));}catch{}
         }} finish={()=>setIntroOpen(false)}/>
-        {!introOpen&&((store.chapter===1&&[4,5].includes(store.storyStep))||(store.chapter>=2&&store.chapter<=6))&&<Lakshmana key={store.chapter}/>}
-        {isDuel(beat)&&!store.storyFinished&&<Enemy key={store.chapter+"-"+store.storyStep} opening={introOpen}/>}
+        {!free(store)&&!introOpen&&((store.chapter===1&&[4,5].includes(store.storyStep))||(store.chapter>=2&&store.chapter<=6))&&<Lakshmana key={store.chapter}/>}
+        {!free(store)&&isDuel(beat)&&!store.storyFinished&&<Enemy key={store.chapter+"-"+store.storyStep} opening={introOpen}/>}
     </Canvas></div>
     {!ready&&<div className="world-wait">Entering {chapter.region}…</div>}
     {ready&&introOpen&&!entering&&<div className="arrival" onClick={()=>{
       setEntering(true);
     }}>
       <p>Chapter {store.chapter} &nbsp; / &nbsp; {chapter.name}</p>
-      <h1>{chapter.region}</h1>
-      {store.chapter===1&&store.storyStep===0&&<p className="prologue">When Rama was born to Kausalya and King Dasharatha, the lamps of Ayodhya burned until dawn. Years passed. Rama and his three brothers studied under Vashishtha. On this morning, Lakshmana came to the training court with news.</p>}
-      <button type="button">Enter {chapter.region} &nbsp; →</button>
+      <h1>{free(store)?lands[landOf(store)]:chapter.region}</h1>
+      {!free(store)&&store.chapter===1&&store.storyStep===0&&<p className="prologue">When Rama was born to Kausalya and King Dasharatha, the lamps of Ayodhya burned until dawn. Years passed. Rama and his three brothers studied under Vashishtha. On this morning, Lakshmana came to the training court with news.</p>}
+      <button type="button">Enter {free(store)?lands[landOf(store)]:chapter.region} &nbsp; →</button>
       {canResume&&<button type="button" onClick={event=>{
         event.stopPropagation();if(store.resumeStory())setIntroOpen(false);else setCanResume(false);
       }}>Continue story</button>}
       <span>Any key to skip the descent</span>
     </div>}
-    {ready&&!introOpen&&(hud||store.line>=0||store.storyFinished)&&<StoryPanel/>}
-    <div className={`hud ${introOpen||!hud||store.line>=0||store.storyFinished?"quiet":""} ${help?"show-help":""}`}>
+    {ready&&!introOpen&&hud&&store.line<0&&<FieldUI/>}
+    {!free(store)&&ready&&!introOpen&&(hud||store.line>=0||store.storyFinished)&&<StoryPanel/>}
+    <div className={`hud ${introOpen||!hud||store.line>=0||store.storyFinished&&!free(store)?"quiet":""} ${help?"show-help":""}`}>
       {(isDuel(beat)||store.health<100||store.stamina<99||help)&&<div className="status-bars">
         <div className="bar-label"><strong>{store.chapter===7?"Hanuman":"Rama"} · LV {store.level}</strong><span>{Math.ceil(store.health)} HP</span></div>
         <div className="bar"><div className="bar-fill health" style={{width:`${store.health}%`}}/></div>
@@ -611,7 +677,7 @@ export default function Game(){
       <button className="menu-toggle" onClick={store.toggleMenu}>Journey</button>
       <div className="hud-hint">T &nbsp; Controls &nbsp; · &nbsp; H &nbsp; Hide HUD</div>
       {store.chapter!==7&&<div className="equipment">B · {store.weapon} {store.weapon==="Bow"?"  /  Hold X or left mouse · Release to shoot":"  /  Click to strike"}</div>}
-      {(store.cameraMode==="first"||store.weapon==="Bow"&&store.chapter!==7)&&<div className="crosshair" id="aim-marker"/>}
+      {(store.cameraMode==="first"||store.weapon==="Bow"&&(store.chapter!==7||free(store)))&&<div className="crosshair" id="aim-marker"/>}
       {store.targetLocked&&<div className="lock-label">TARGET LOCKED</div>}
       <div className="controls"><span>WASD Move</span><span>Space Jump</span><span>SHIFT Sprint</span><span>Q Dodge</span><span>F Guard/Parry</span><span>R Heal ({store.healingDraughts})</span><span>L Target</span><span>E Speak</span><span>Click Light</span><span>Right Heavy</span><span>C Camera · Hold V Front</span><span>ESC Menu</span></div>
       {store.toast&&<div className="toast">{store.toast}</div>}
@@ -619,7 +685,7 @@ export default function Game(){
     {store.menuOpen&&<div className="overlay-menu"><div className="menu-panel">
       <h2>The Journey</h2>
       <div className="menu-grid">
-        <button onClick={store.save}>Save Journey<small>Local checkpoint</small></button>
+        <button disabled={!!store.trial} onClick={store.save}>Save Journey<small>Local checkpoint</small></button>
         <button onClick={store.load}>Restore Save<small>Continue locally</small></button>
         <button onClick={()=>setAccountOpen(true)}>Account & Cloud Save<small>Sign in and sync progress</small></button>
         <button onClick={()=>store.setCameraMode(store.cameraMode==="third"?"first":"third")}>Switch Camera<small>Currently {store.cameraMode}-person</small></button>
@@ -628,14 +694,14 @@ export default function Game(){
         <button onClick={()=>store.setAudioVolume("master",store.masterVolume>=100?60:100)}>Master Audio<small>{store.masterVolume}%</small></button>
         <button onClick={()=>store.setAudioVolume("music",store.musicVolume>=100?0:store.musicVolume===0?30:store.musicVolume<=30?55:100)}>Music<small>{store.musicVolume}%</small></button>
         <button onClick={()=>store.setAudioVolume("sfx",store.sfxVolume>=100?75:100)}>Sound Effects<small>{store.sfxVolume}%</small></button>
-        <button onClick={()=>store.setWeapon(store.weapon==="Bow"?"Sword":"Bow")}>Switch Weapon<small>Equipped: {store.weapon}</small></button>
+        <button disabled={!!store.trial} onClick={()=>store.setWeapon(store.weapon==="Bow"?"Sword":"Bow")}>Switch Weapon<small>Equipped: {store.weapon}</small></button>
         {store.inventory.map(item=><button key={item} onClick={()=>store.discover(item)}>{item}<small>Inventory equipment or consumable</small></button>)}
-        {store.skills.map(skill=><button key={skill}>{skill}<small>Learned skill • {store.level>=2?"Ready":"Requires level 2"}</small></button>)}
-        {store.knowledge.map(entry=><button key={entry}>{entry}<small>Discovered lore</small></button>)}
+        {store.skills.map(skill=><button onClick={()=>store.discover(skill)} key={skill}>{skill}<small>Learned skill • {store.level>=2?"Ready":"Requires level 2"}</small></button>)}
+        {store.knowledge.map(entry=><div key={entry}>{entry}<small>Discovered lore</small></div>)}
         <button onClick={()=>store.discover("Ramayana traditions vary")}>Read Campaign Chronicle<small>Tradition note</small></button>
         <button onClick={store.resumeStory}>Resume story<small>Last automatic checkpoint</small></button>
         {quests.map(quest=><button disabled key={quest.id}><b>{quest.title}</b><small>{quest.region} • {store.completedQuests.includes(quest.id)?"Completed":quest.id===store.currentQuest?"Active":"Locked"}</small></button>)}
-        {encyclopedia.map(entry=><button key={entry.name}><b>{entry.name}</b><small>{entry.category} • {entry.description}</small></button>)}
+        {encyclopedia.map(entry=><button key={entry.name} onClick={()=>store.discover(entry.name)}><b>{entry.name}</b><small>{entry.category} • {entry.description}</small></button>)}
       </div>
       <button className="close-menu" onClick={store.toggleMenu}>Resume</button>
     </div></div>}

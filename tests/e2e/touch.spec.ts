@@ -1,0 +1,20 @@
+import {test,expect} from "@playwright/test";
+test.use({hasTouch:true,isMobile:true,viewport:{width:390,height:844},deviceScaleFactor:1});
+test("touch interaction crosses the forest gate and preserves chapter one",async({page},info)=>{
+ test.setTimeout(120000);
+ await page.goto("/");
+ await page.evaluate(()=>localStorage.setItem("project-dharma-story",JSON.stringify({version:4,health:100,chapter:1,position:[0,0,-14],graphicsPreset:"Low"})));
+ await page.goto("/play");
+ await page.getByRole("button",{name:"Continue story"}).tap({timeout:60000});
+ await expect(page.locator(".field-prompt")).toContainText("Road to Dandaka Forest",{timeout:20000});
+ await page.getByRole("button",{name:"Use",exact:true}).tap();
+ await expect(page.locator(".story-task")).toContainText("Dandaka Forest",{timeout:15000});
+ await expect(page.locator(".game-loading")).toHaveCount(0,{timeout:30000});
+ await expect(page.locator(".story-task")).toBeVisible({timeout:30000});
+ await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))));
+ await page.screenshot({path:info.outputPath("forest.jpg")});
+ await page.getByRole("button",{name:"Open atlas"}).tap();
+ await expect(page.getByText("Fast travel",{exact:false})).toContainText("2 / 6");
+ await page.getByText("Return to story • Chapter 1").tap();
+ await expect(page.getByText("Speak with Lakshmana",{exact:true})).toBeVisible();
+});
