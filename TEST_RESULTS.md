@@ -1,5 +1,10 @@
 # Test Results
 
+## 2026-12-17 | Archery and forest audio
+
+TESTED offline. Two generations produced identical SHA-256 hashes for all seven 48 kHz 16-bit WAVs and the GLB. PCM readback and loop boundary checks passed. Three.js GLTFLoader read an 82 cm shaft and point. The separate NumPy check passed 25,200 ideal shots from 0.5 to 50 m. MSVC /W4 /WX compiled test_archery.cpp and the timing assertions. Running the native executable was BLOCKED. Source and forest checks passed.
+
+
 ## 2026-12-17 | Tataka forest
 
 Offline checks passed for seven reference digests, menu inputs, 31 bindings, 32-second PCM, source textures and education tags. check_forest.py verified 189,036,552 bytes against SHA-256, 14 meshes with 3,068,038 source triangles, 1,064 placement origins, four normalized weight masks and 85 descending river samples. Placement checks cover origins only. MSVC C++20 /W4 /WX /Zs accepted the standalone timing assertions covering interruptions, avoidance and single resolution. Unreal automation, rendered frames, frame times and gameplay remain unverified.

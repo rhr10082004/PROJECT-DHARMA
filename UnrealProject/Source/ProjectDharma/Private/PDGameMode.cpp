@@ -1,6 +1,8 @@
 #include "PDGameMode.h"
 #include "PDSaveGame.h"
 #include "PDCharacter.h"
+#include "PDInventoryComponent.h"
+#include "PDWorldSubsystem.h"
 #include "PDWeaponData.h"
 #include "PDQuestSubsystem.h"
 #include "PDCampaignSubsystem.h"
@@ -95,9 +97,11 @@ void APDGameMode::BeginPlay()
         // A standalone editor launch of an authored map has no pending menu request.
         if (Map == TEXT("L_DandakaForest") && CurrentChapter != 2)
         {
+            AutoSaveSlotName = TEXT("RamayanaForestReview");
             Campaign->RestoreCampaignState(2, {1,2}, {});
             ApplyChapter(Campaign);
         }
+        if (Map == TEXT("L_DandakaForest") && CurrentChapter == 2) BeginForest();
         return;
     }
     // Walkthrough maps are isolated from the story campaign and its autosave.
@@ -204,6 +208,11 @@ bool APDGameMode::WriteProgress(const FString& SlotName, const FString& Checkpoi
             Save->HealingCharges = Character->HealingCharges;
             Save->UnbankedResolveCurrency = Character->UnbankedResolveCurrency;
             Save->RangedAmmo = Character->RangedAmmo;
+            if (Character->InventoryComponent)
+            {
+                Save->SavedQuiver = Character->InventoryComponent->QuiverArrows;
+                Save->SavedArrowType = Character->SelectedArrowType;
+            }
             Save->ReserveRangedAmmo = Character->ReserveRangedAmmo;
             Save->MouseSensitivityX = Character->MouseSensitivityX;
             Save->MouseSensitivityY = Character->MouseSensitivityY;
@@ -296,6 +305,8 @@ void APDGameMode::ApplyProgress(const UPDSaveGame* Save, bool bNewGame)
         {
             Player->SetActorLocation(Save->PlayerLocation);
             Player->SetActorRotation(Save->PlayerRotation);
+            if (auto* State = GetWorld()->GetSubsystem<UPDWorldSubsystem>())
+                State->RegisterCheckpoint(Save->PlayerLocation, Save->PlayerRotation);
         }
         if (APDCharacter* Character = Cast<APDCharacter>(Player))
         {
@@ -308,6 +319,21 @@ void APDGameMode::ApplyProgress(const UPDSaveGame* Save, bool bNewGame)
             Character->HealingCharges = FMath::Clamp(Save->HealingCharges, 0, 10);
             Character->UnbankedResolveCurrency = FMath::Max(0, Save->UnbankedResolveCurrency);
             Character->RangedAmmo = FMath::Clamp(Save->RangedAmmo, 0, Character->MaxRangedAmmo);
+            if (auto* Inventory = Character->InventoryComponent.Get())
+            {
+                if (Save->SavedQuiver.IsEmpty())
+                {
+                    Inventory->QuiverArrows.Add(EPDArrowType::Standard, Character->RangedAmmo);
+                    Character->SelectedArrowType = EPDArrowType::Standard;
+                }
+                else
+                {
+                    Inventory->QuiverArrows = Save->SavedQuiver;
+                    Character->SelectedArrowType = Save->SavedArrowType;
+                }
+                Character->RangedAmmo = Inventory->GetArrowCount(Character->SelectedArrowType);
+                Character->bArrowNocked = Character->RangedAmmo > 0;
+            }
             Character->ReserveRangedAmmo = FMath::Max(0, Save->ReserveRangedAmmo);
             if (!bNewGame)
             {
@@ -378,6 +404,7 @@ void APDGameMode::RecordBossDefeated(const FString& BossId)
     if (BossId.IsEmpty() || DefeatedBosses.Contains(BossId)) return;
     if (BossId == TEXT("tataka"))
     {
+        GroveVictoryTime = GetWorld()->GetTimeSeconds();
         if (auto* Journal = GetGameInstance()->GetSubsystem<UPDKnowledgeSubsystem>())
         {
             Journal->UnlockEntry(TEXT("tataka"));

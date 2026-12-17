@@ -32,3 +32,5 @@ Use the existing native project on D:. Start at NEXT_TASK.md and the latest buil
 Keep requests sequential. On HTTP 429 honor Retry-After and use capped exponential backoff with jitter. Stop automatic retries on credit exhaustion. Save verified checkpoints and external blockers before interruption. Do not alter Windows security policy or introduce paid resources without authorization.
 
 Prioritize the Chapter 2 Tataka forest. Keep L_TatakaTerrain separate from campaign maps. Preserve the source hashes and record actual editor and gameplay evidence separately.
+
+Keep generated arrow and sound sources on D:. Distinguish check_archery.py numerical results from execution of the C++ test and actual Unreal projectile tests.

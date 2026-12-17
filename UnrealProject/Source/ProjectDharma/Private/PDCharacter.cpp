@@ -13,6 +13,7 @@
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Algo/Sort.h"
 #include "CollisionShape.h"
@@ -21,6 +22,8 @@
 #include "PDAttributes.h"
 #include "PDWeaponData.h"
 #include "PDProjectile.h"
+#include "PDArchery.h"
+#include "GameFramework/ProjectileMovementComponent.h"
 #include "PDAICharacter.h"
 #include "PDLivingWorldNPC.h"
 #include "PDWorldSubsystem.h"
@@ -92,6 +95,8 @@ void APDCharacter::BeginPlay()
 {
     Super::BeginPlay();
     InitialSpawnTransform = GetActorTransform();
+    RoyalArrow = LoadObject<UStaticMesh>(nullptr,
+        TEXT("/Game/Dharma/Forest/Archery/SM_RoyalArrow.SM_RoyalArrow"));
 
     if (Attributes)
     {
@@ -761,7 +766,13 @@ void APDCharacter::CycleArrowType()
         EPDArrowType::Varuna, EPDArrowType::Vayu, EPDArrowType::Celestial
     };
     const int32 CurrentIdx = Types.IndexOfByKey(SelectedArrowType);
-    SelectedArrowType = Types[(CurrentIdx + 1) % Types.Num()];
+    for (int32 Offset = 1; Offset <= Types.Num(); ++Offset)
+    {
+        const auto Next = Types[(CurrentIdx + Offset) % Types.Num()];
+        if (InventoryComponent && InventoryComponent->GetArrowCount(Next) <= 0) continue;
+        SelectedArrowType = Next;
+        break;
+    }
     if (InventoryComponent)
     {
         RangedAmmo = InventoryComponent->GetArrowCount(SelectedArrowType);
@@ -856,10 +867,15 @@ FVector APDCharacter::GetAimPoint() const
     const FVector Direction = FollowCamera->GetForwardVector();
     const FVector End = Origin + Direction * 14000.f;
 
+    // Preserve precision shots when the reticle already intersects a target.
+    FHitResult Hit;
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(PlayerAiming), true, this);
+    const bool bDirect = GetWorld()->LineTraceSingleByChannel(Hit, Origin, End, ECC_Visibility, Params);
+    if (bDirect && Cast<APDAICharacter>(Hit.GetActor())) return Hit.ImpactPoint;
     if (bAimAssistEnabled)
     {
         APDAICharacter* BestAssistTarget = nullptr;
-        float BestDot = 0.965f;
+        float BestDot = bAiming ? .9994f : .995f;
         for (TActorIterator<APDAICharacter> It(GetWorld()); It; ++It)
         {
             APDAICharacter* Candidate = *It;
@@ -869,6 +885,9 @@ FVector APDCharacter::GetAimPoint() const
             const float Dot = FVector::DotProduct(Direction, ToCandidate.GetSafeNormal());
             if (Dot > BestDot)
             {
+                FHitResult Cover;
+                if (GetWorld()->LineTraceSingleByChannel(Cover, Origin, Origin+ToCandidate, ECC_Visibility, Params)
+                    && Cover.GetActor() != Candidate) continue;
                 BestDot = Dot;
                 BestAssistTarget = Candidate;
             }
@@ -879,13 +898,7 @@ FVector APDCharacter::GetAimPoint() const
         }
     }
 
-    FHitResult Hit;
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(PlayerAiming), true, this);
-    if (GetWorld()->LineTraceSingleByChannel(Hit, Origin, End, ECC_Visibility, Params))
-    {
-        return Hit.ImpactPoint;
-    }
-    return End;
+    return bDirect ? Hit.ImpactPoint : End;
 }
 
 void APDCharacter::FireRangedAttack(float ChargeAlpha)
@@ -912,16 +925,24 @@ void APDCharacter::FireRangedAttack(float ChargeAlpha)
     const FVector SpawnLocation = GetMesh() && GetMesh()->DoesSocketExist(TEXT("WeaponSocket"))
         ? GetMesh()->GetSocketLocation(TEXT("WeaponSocket"))
         : GetActorLocation() + GetActorForwardVector() * 60.f + FVector(0.f, 0.f, 55.f);
-    const FRotator AimRotation = (AimPoint - SpawnLocation).Rotation();
 
     const float Mastery = ProgressionComponent ? ProgressionComponent->BowMasteryMultiplier : 1.f;
     const float Damage = EquippedWeapon->GetEffectiveDamage() * Mastery * (1.f + FMath::Clamp(ChargeAlpha, 0.f, 1.f) * 0.85f);
-    const float Speed = EquippedWeapon->ProjectileBaseSpeed + ChargeAlpha * 1100.f;
+    const float Speed = FMath::Max(400.f, EquippedWeapon->ProjectileBaseSpeed + FMath::Clamp(ChargeAlpha,0.f,1.f) * 1100.f);
 
     TSubclassOf<APDProjectile> ProjectileType = EquippedWeapon->ProjectileClass
         ? EquippedWeapon->ProjectileClass
         : TSubclassOf<APDProjectile>(APDProjectile::StaticClass());
 
+    FVector AimDelta = AimPoint - SpawnLocation;
+    const APDProjectile* Defaults = ProjectileType.GetDefaultObject();
+    if (Defaults && Defaults->ProjectileMovement)
+    {
+        const double Gravity = -GetWorld()->GetGravityZ()*Defaults->ProjectileMovement->ProjectileGravityScale;
+        const double Duration = DharmaArchery::FlightTime(AimDelta.Size2D(),AimDelta.Z,Speed,Gravity);
+        AimDelta.Z += .5*Gravity*Duration*Duration;
+    }
+    const FRotator AimRotation = AimDelta.Rotation();
     FActorSpawnParameters SpawnParams;
     SpawnParams.Owner = this;
     SpawnParams.Instigator = this;

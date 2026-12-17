@@ -1,5 +1,10 @@
 # Asset Credits & Licensing — PROJECT DHARMA (RAMAYANA)
 
+## 2026-12-17 | Archery and forest audio
+
+Original procedural art and sound for this repository. build_arrow.py creates a 2,554-triangle cane arrow with a beveled iron head, brass bindings and three vanes. render_forest_audio.py synthesizes canopy and stream loops, four warning cues and one impact. No sampled recordings or commercial game assets were used. Generated files stay in the local Forest source directory.
+
+
 ## 2026-12-17 | Tataka forest
 
 Poly Haven [CC0](https://polyhaven.com/license) source files for forest staging. The download script resolves the original API records. [SHA-256 inventory](UnrealProject/Scripts/forest_sources.json) pins the reviewed files. Local source folder is D:/GameDevelopment/AssetLibrary/Forest.

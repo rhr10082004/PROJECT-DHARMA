@@ -1,5 +1,10 @@
 # Development Status
 
+## 2026-12-17 | Archery and forest audio
+
+IN PROGRESS. Added trajectory compensation, visibility checks, a generated arrow mesh, original forest sound layers, Tataka warning sounds and opening and closing captions. Save data now includes the quiver. Native integration remains BLOCKED.
+
+
 ## 2026-12-17 | Tataka forest
 
 Chapter 2 takes priority. Tataka now has encounter source, a combat HUD, checkpoint and reward hooks. Six model packs, a ground surface and procedural terrain inputs are verified on D:. The new editor importer targets /Game/Dharma/Forest/L_TatakaTerrain for art review. No map has been produced. The native editor build remains blocked. PR #1 overlaps the existing game mode and website and remains separate.

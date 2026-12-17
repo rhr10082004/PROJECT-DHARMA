@@ -40,6 +40,8 @@ public:
     UPROPERTY(VisibleAnywhere, SaveGame) TArray<FString> DefeatedBosses;
     UPROPERTY(VisibleAnywhere, SaveGame) int32 HealingCharges = 3;
     UPROPERTY(VisibleAnywhere, SaveGame) int32 UnbankedResolveCurrency = 0;
+    UPROPERTY(SaveGame) TMap<EPDArrowType, int32> SavedQuiver;
+    UPROPERTY(SaveGame) EPDArrowType SavedArrowType = EPDArrowType::Standard;
     UPROPERTY(VisibleAnywhere, SaveGame) int32 RangedAmmo = 40;
     UPROPERTY(VisibleAnywhere, SaveGame) int32 ReserveRangedAmmo = 80;
     UPROPERTY(VisibleAnywhere, SaveGame) FString EquippedWeaponId = TEXT("royal_bow");

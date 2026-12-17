@@ -7,6 +7,10 @@ $Run = Get-Date -Format "yyyyMMdd_HHmmss"
 python -B (Join-Path $PSScriptRoot "check_sources.py")
 if ($LASTEXITCODE -ne 0) { throw "Source input validation failed" }
 
+python -B (Join-Path $PSScriptRoot "build_arrow.py")
+if ($LASTEXITCODE -ne 0) { throw "Arrow generation failed" }
+python -B (Join-Path $PSScriptRoot "render_forest_audio.py")
+if ($LASTEXITCODE -ne 0) { throw "Forest sound generation failed" }
 python -B (Join-Path $PSScriptRoot "check_forest.py")
 if ($LASTEXITCODE -ne 0) { throw "Forest validation failed. See README for source preparation." }
 

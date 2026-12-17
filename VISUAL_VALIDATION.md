@@ -1,5 +1,10 @@
 # Visual Validation — PROJECT DHARMA (RAMAYANA)
 
+## 2026-12-17 | Archery and forest audio
+
+BLOCKED. Geometry readback confirmed an 82 cm arrow with its point at the origin. This does not establish rendered quality. Check the shaft behind the point in flight, reticle alignment at several ranges, two simultaneous echo markers and subtitle clearance at 16:9 and ultrawide. No new gameplay frames.
+
+
 ## 2026-12-17 | Tataka forest
 
 The [official site](https://www.heishenhua.com/) and [Steam media](https://store.steampowered.com/app/2358720/Black_Myth_Wukong/) were consulted for visual study. In the Gamescom ONL 2023 trailer, side light separates cloth from grass near 00:21, wet fur catches reflections near 00:51, impact particles clear quickly around 01:18, and strong background color separates the arena silhouette near 01:39. No benchmark media is included in game content.

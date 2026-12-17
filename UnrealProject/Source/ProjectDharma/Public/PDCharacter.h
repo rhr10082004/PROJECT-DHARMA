@@ -150,6 +150,7 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats") TObjectPtr<UPDAttributes> Attributes;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapons") TObjectPtr<UPDWeaponData> EquippedWeapon;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapons") TArray<TObjectPtr<UPDWeaponData>> WeaponLoadout;
+    UPROPERTY(Transient) TObjectPtr<class UStaticMesh> RoyalArrow;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Archery") EPDArrowType SelectedArrowType = EPDArrowType::Standard;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Archery") bool bArrowNocked = true;
 

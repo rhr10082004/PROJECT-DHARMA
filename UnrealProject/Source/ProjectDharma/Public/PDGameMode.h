@@ -30,6 +30,14 @@ public:
 
 private:
     friend class APDRouteHUD;
+    void BeginForest();
+    void UpdateForest();
+    FTimerHandle ForestTimer;
+    UPROPERTY(Transient) TObjectPtr<class UAudioComponent> CanopyAudio;
+    UPROPERTY(Transient) TObjectPtr<class UAudioComponent> RiverAudio;
+    double GroveVictoryTime = -1.;
+    double ForestStartTime = 0.;
+    FString ForestCaption;
     void BeginRoyalEducation();
     int32 GetRoyalStep() const;
     FString GetRoyalCaption() const;

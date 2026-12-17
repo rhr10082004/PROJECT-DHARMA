@@ -70,7 +70,40 @@ def meshes(name):
     return result
 
 
+def import_arrow():
+    folder = BASE + "/Archery"
+    path = folder + "/SM_RoyalArrow"
+    ensure_folder(folder)
+    if not assets.does_asset_exist(path):
+        task = ue.AssetImportTask()
+        task.filename = str(ROOT / "SM_RoyalArrow.glb")
+        task.destination_path = folder
+        task.automated = task.save = True
+        task.replace_existing = False
+        tools.import_asset_tasks([task])
+        if not assets.does_asset_exist(path):
+            items = [assets.load_asset(item) for item in assets.list_assets(folder)]
+            models = [item for item in items if isinstance(item, ue.StaticMesh)]
+            if len(models) != 1 or not assets.rename_loaded_asset(models[0], path):
+                raise RuntimeError("Cannot locate the single arrow mesh")
+    mesh = assets.load_asset(path)
+    if not isinstance(mesh, ue.StaticMesh):
+        raise RuntimeError("Invalid arrow mesh")
+    bounds = mesh.get_bounding_box()
+    delta = bounds.max - bounds.min
+    if abs((delta.x**2 + delta.y**2 + delta.z**2)**.5 - 82) > 1:
+        raise RuntimeError("Arrow imported with unexpected scale")
+
+
 def build():
+    import_arrow()
+    for name in ("Canopy","River","Sweep","Stonefall","DustVeil","Echo","Impact"):
+        sound = import_source(str(ROOT / "audio" / (name+".wav")), BASE+"/Audio", "SW_"+name)
+        if not isinstance(sound, ue.SoundWave):
+            raise RuntimeError(name)
+        sound.set_editor_property("looping", name in ("Canopy","River"))
+        if not assets.save_loaded_asset(sound, False):
+            raise RuntimeError("Cannot save " + name)
     layout = json.loads((ROOT / "terrain/layout.json").read_bytes())
     levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
     actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)

@@ -1,5 +1,6 @@
 #include "PDCompanionCharacter.h"
 #include "AIController.h"
+#include "PDBossCharacter.h"
 #include "PDAICharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "EngineUtils.h"
@@ -47,6 +48,8 @@ void APDCompanionCharacter::Tick(float DeltaSeconds)
         {
             APDAICharacter* Enemy = *It;
             if (!IsValid(Enemy) || Enemy->EnemyHealth <= 0.f) continue;
+            const auto* Boss = Cast<APDBossCharacter>(Enemy);
+            if (Boss && !Boss->bEncounterActive) continue;
             const float EnemyDist = FVector::Distance(Player->GetActorLocation(), Enemy->GetActorLocation());
             if (EnemyDist < BestDist)
             {
@@ -62,8 +65,11 @@ void APDCompanionCharacter::Tick(float DeltaSeconds)
             {
                 AI->MoveToActor(NearestEnemy, 160.f);
             }
-            else if (GetWorld()->GetTimeSeconds() >= NextAssistTime)
+            else if (GetWorld()->GetTimeSeconds() >= NextAssistTime &&
+                     AI->LineOfSightTo(NearestEnemy) && !NearestEnemy->bAttackTelegraphing)
             {
+                AI->StopMovement();
+                SetActorRotation((NearestEnemy->GetActorLocation()-GetActorLocation()).GetSafeNormal2D().Rotation());
                 NextAssistTime = GetWorld()->GetTimeSeconds() + AssistCooldown;
                 NearestEnemy->ApplyCombatDamage(AssistDamage, 12.f, this, NearestEnemy->GetActorLocation(), false);
             }

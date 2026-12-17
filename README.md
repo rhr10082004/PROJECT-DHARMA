@@ -16,6 +16,8 @@ Rama must read Tataka's movements, evade falling stones and choose when to close
 | --- | --- |
 | Combat | C++ encounter, checkpoint, HUD and progression code added. Standalone timing assertions passed in MSVC. |
 | Forest | Six model packs and one surface verified locally. A reproducible 504 m landscape layout includes 1,064 placements and 85 river points. |
+| Archery | Original 82 cm arrow and gravity compensation. The numerical model passed 25,200 cases. Windows blocked execution of the standalone C++ test. |
+| Sound | Two 36-second forest loops, four attack cues and an impact sound generated and checked offline. The in-game mix is unverified. |
 | Unreal integration | Staging importer written. Editor execution, character rigs, animation, cinematics, navigation and playtesting remain outstanding. |
 | Release | Vercel serves the web prototype. A native Windows package and Pixel Streaming are unavailable. |
 
@@ -32,6 +34,9 @@ python -B UnrealProject/Scripts/check_sources.py
 python -B UnrealProject/Scripts/fetch_forest.py
 python -B UnrealProject/Scripts/build_forest_terrain.py
 python -B UnrealProject/Scripts/check_forest.py
+python -B UnrealProject/Scripts/check_archery.py
+python -B UnrealProject/Scripts/build_arrow.py
+python -B UnrealProject/Scripts/render_forest_audio.py
 ```
 
 The downloader checks existing files before fetching missing data. The default source directory is `D:\GameDevelopment\AssetLibrary\Forest`. Set `PD_FOREST_SOURCE` to use a different directory. Large source files remain outside Git.

@@ -38,6 +38,9 @@ private:
     FTransform Origin;
     TWeakObjectPtr<APDCharacter> Challenger;
     UPROPERTY(Transient) TObjectPtr<ULevelSequencePlayer> Movie;
+    UPROPERTY(Transient) TMap<FName, TObjectPtr<class USoundWave>> ForestSounds;
+    UPROPERTY(Transient) TObjectPtr<class UAudioComponent> WarningAudio;
+    void ClearWarning(bool bResolved);
     void PlayScene(ULevelSequence* Sequence);
     void ResetEncounter();
     void ReleaseCamera();

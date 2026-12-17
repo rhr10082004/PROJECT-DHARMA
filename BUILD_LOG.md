@@ -1,5 +1,10 @@
 # Build Log
 
+## 2026-12-17 | Archery and forest audio
+
+BLOCKED. D:/GameDevelopment/BuildLogs/UBT_ProjectDharmaEditor_Development_20261217_150450.log records 0x800711C7 before game compilation. The separate trajectory harness compiled with MSVC. Code Integrity event 3077 blocked its executable under the same policy. No editor import, automation, capture or shipping run.
+
+
 ## 2026-12-17 | Tataka forest
 
 The December 16 editor retry ended with OtherCompilationError. Windows Application Control rejected ProjectDharmaModuleRules.dll (0x800711C7), followed by a file-in-use error. See D:/GameDevelopment/BuildLogs/UBT_ProjectDharmaEditor_Development_20261216_222000.log. Unreal C++ compilation did not start. Subsequent source and renderer changes remain unbuilt. No package was generated.

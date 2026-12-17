@@ -1,5 +1,10 @@
 # Known Issues
 
+## 2026-12-17 | Archery and forest audio
+
+BLOCKED. Windows rejected both the Unreal rules assembly and the standalone trajectory executable. The ideal arc calculation excludes moving targets, launch position adjustments and collision. Check mesh scale, tip orientation, audio levels, subtitle overlap with any authored sequences, and save compatibility during editor verification.
+
+
 ## 2026-12-17 | Tataka forest
 
 The Windows administrator must resolve the rules DLL rejection through the approved policy process. The staging importer, glTF pivots, material channels, water carving, shadows, foliage cost, collision and navigation need in-editor verification. Terrain masks are generated for layer painting. The initial material uses only the uniform ground surface. Licensed character rigs, animations, cinematic sequences and a playable forest map remain absent.

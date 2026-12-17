@@ -6,6 +6,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/World.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
@@ -36,6 +37,16 @@ APDProjectile::APDProjectile()
 
 void APDProjectile::InitializeProjectile(APawn* InInstigator, float InDamage, float InSpeed, EPDArrowType InArrowType, bool bInCelestial)
 {
+    if (const auto* Archer = Cast<APDCharacter>(InInstigator); Archer && !ArrowMesh->GetStaticMesh())
+    {
+        if (auto* Mesh = Archer->RoyalArrow.Get())
+        {
+            ArrowMesh->SetStaticMesh(Mesh);
+            // The pivot is the point. Align the imported shaft behind the collision centre.
+            const FVector TailToPoint = -Mesh->GetBoundingBox().GetCenter();
+            ArrowMesh->SetRelativeRotation(TailToPoint.Rotation().Quaternion().Inverse());
+        }
+    }
     SetInstigator(InInstigator);
     SetOwner(InInstigator);
     if (InInstigator)

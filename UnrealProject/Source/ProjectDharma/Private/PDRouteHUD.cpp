@@ -29,13 +29,32 @@ void APDRouteHUD::DrawHUD()
         Bar(30,2*Y-70,W,Hero->Health,Hero->MaxHealth,FLinearColor(.85f,.27f,.12f));
         Bar(30,2*Y-57,W,Hero->Stamina,Hero->MaxStamina,FLinearColor(.32f,.67f,.42f));
         Bar(30,2*Y-44,W,Hero->DivineEnergy,Hero->MaxDivineEnergy,FLinearColor(.24f,.53f,.98f));
-        if (Hero->EquippedWeapon) DrawText(Hero->EquippedWeapon->DisplayName.ToString(), Ivory,30,2*Y-98);
+        if (Hero->EquippedWeapon)
+        {
+            FString Label = Hero->EquippedWeapon->DisplayName.ToString();
+            if (Hero->EquippedWeapon->WeaponClass == EPDWeaponClass::Bow)
+            {
+                const FString Arrow = StaticEnum<EPDArrowType>()->GetNameStringByValue(static_cast<int64>(Hero->SelectedArrowType));
+                Label += FString::Printf(TEXT("    %s  %d"), *Arrow, Hero->RangedAmmo);
+            }
+            DrawText(Label,Ivory,30,2*Y-98);
+        }
         if (Hero->bAiming)
         {
             DrawLine(X-9,Y,X-3,Y,Ivory,2);
             DrawLine(X+3,Y,X+9,Y,Ivory,2);
             DrawLine(X,Y-9,X,Y-3,Ivory,2);
             DrawLine(X,Y+3,X,Y+9,Ivory,2);
+        }
+        if (!Mode->ForestCaption.IsEmpty())
+        {
+            float Width = 0.f, Height = 0.f;
+            GetTextSize(Mode->ForestCaption,Width,Height);
+            const float Size = FMath::Min(1.45f, X*1.7f/FMath::Max(1.f,Width));
+            const float Left = X - Width*Size*.5f;
+            const float Top = 2*Y - 148.f;
+            DrawRect(Ink,Left-12,Top-8,Width*Size+24,Height*Size+16);
+            DrawText(Mode->ForestCaption,Ivory,Left,Top,nullptr,Size);
         }
         const auto* Boss = Mode->ForestBoss.Get();
         if (Boss && Boss->bEncounterActive)

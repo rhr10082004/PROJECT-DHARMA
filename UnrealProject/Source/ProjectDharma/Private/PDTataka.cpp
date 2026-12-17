@@ -1,5 +1,8 @@
 #include "PDTataka.h"
 #include "PDCharacter.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWave.h"
+#include "PDAudioSubsystem.h"
 #include "PDGameMode.h"
 #include "PDKnowledgeSubsystem.h"
 #include "PDWorldSubsystem.h"
@@ -27,6 +30,18 @@ void APDTataka::BeginPlay()
 {
     Super::BeginPlay();
     Origin = GetActorTransform();
+    for (const TCHAR* Id : {TEXT("Sweep"), TEXT("DustVeil"), TEXT("Echo"), TEXT("Stonefall"), TEXT("Impact")})
+    {
+        const FString Path = FString::Printf(TEXT("/Game/Dharma/Forest/Audio/SW_%s.SW_%s"),Id,Id);
+        if (auto* Sound = LoadObject<USoundWave>(nullptr,*Path)) ForestSounds.Add(FName(Id),Sound);
+    }
+}
+
+void APDTataka::ClearWarning(bool bResolved)
+{
+    if (IsValid(WarningAudio)) WarningAudio->Stop();
+    WarningAudio = nullptr;
+    OnForestWarningCleared(bResolved);
 }
 
 void APDTataka::ReleaseCamera()
@@ -38,6 +53,7 @@ void APDTataka::ReleaseCamera()
 void APDTataka::EndPlay(const EEndPlayReason::Type Reason)
 {
     ReleaseCamera();
+    if (IsValid(WarningAudio)) WarningAudio->Stop();
     Super::EndPlay(Reason);
 }
 
@@ -55,7 +71,7 @@ void APDTataka::PlayScene(ULevelSequence* Sequence)
 void APDTataka::ResetEncounter()
 {
     if (Movie && Movie->IsPlaying()) Movie->Stop();
-    if (Cycle.State == EForestStage::Warning) OnForestWarningCleared(false);
+    if (Cycle.State == EForestStage::Warning) ClearWarning(false);
     ReleaseCamera();
     Cycle = FForestCycle{};
     bEncounterActive = bIntroPlayed = bAttackTelegraphing = bExposedToFinisher = false;
@@ -131,7 +147,7 @@ bool APDTataka::TickEncounter(float DeltaSeconds)
     }
     if (AIState == EPDAIState::Stagger)
     {
-        if (Cycle.State == EForestStage::Warning) OnForestWarningCleared(false);
+        if (Cycle.State == EForestStage::Warning) ClearWarning(false);
         Cycle.Interrupt(Now);
         if (Now < StaggerRecoveryTime) return true;
         bExposedToFinisher = false;
@@ -157,6 +173,12 @@ bool APDTataka::TickEncounter(float DeltaSeconds)
         const FName Cue = Action == EForestMove::Sweep ? TEXT("Sweep") :
             Action == EForestMove::DustVeil ? TEXT("DustVeil") :
             Action == EForestMove::Echo ? TEXT("Echo") : TEXT("Stonefall");
+        if (auto* Sound = ForestSounds.FindRef(Cue).Get())
+        {
+            const auto* Mixer = GetGameInstance()->GetSubsystem<UPDAudioSubsystem>();
+            const float Gain = Mixer ? Mixer->MasterVolume*Mixer->SFXVolume : 1.f;
+            WarningAudio = UGameplayStatics::SpawnSound2D(this,Sound,Gain*.72f);
+        }
         OnForestWarning(Cue,Focus,Cycle.Current.Radius,Cycle.Current.Warning);
         if (Action == EForestMove::Echo)
             OnForestWarning(TEXT("Afterimage"),EchoPoint,Cycle.Current.Radius,Cycle.Current.Warning);
@@ -176,7 +198,9 @@ bool APDTataka::TickEncounter(float DeltaSeconds)
         // A single resolution even if both echo areas overlap.
         const bool bHit = InZone(Focus) || (Pattern.Action == EForestMove::Echo && InZone(EchoPoint));
         EchoPoint = There;
-        OnForestWarningCleared(true);
+        ClearWarning(true);
+        if (auto* Mixer = GetGameInstance()->GetSubsystem<UPDAudioSubsystem>())
+            Mixer->PlaySpatialSFX(ForestSounds.FindRef(FName(TEXT("Impact"))).Get(),Focus,bHit ? 1.f : .5f);
         OnEnemyAttackResolved();
         if (bHit) Player->ApplyDamageFrom(this, Pattern.Power);
     }
@@ -191,7 +215,7 @@ FPDCombatHitInfo APDTataka::ApplyCombatDamage(float Damage, float InPoiseDamage,
     const auto Hit = Super::ApplyCombatDamage(Damage, bOpening ? InPoiseDamage*1.5f : InPoiseDamage, Source, HitPoint, bIsRanged);
     if (AIState == EPDAIState::Death || AIState == EPDAIState::Stagger)
     {
-        if (Cycle.State == EForestStage::Warning) OnForestWarningCleared(false);
+        if (Cycle.State == EForestStage::Warning) ClearWarning(false);
         Cycle.Interrupt(GetWorld()->GetTimeSeconds());
     }
     if (AIState == EPDAIState::Death)

@@ -1,5 +1,10 @@
 # Campaign Status — PROJECT DHARMA (THE JOURNEY OF RAMA)
 
+## 2026-12-17 | Archery and forest audio
+
+IN PROGRESS. The new arrival and aftermath captions are original dramatic dialogue. They are not scriptural quotations. The introduction of the astras follows Tataka's defeat. The captions have no recorded performance yet.
+
+
 ## 2026-12-17 | Tataka forest
 
 The forest follows Vishwamitra's journey with Rama and Lakshmana. The working text is the English translation of the Valmiki Ramayana, Bala Kanda [26](https://valmikiramayan.net/utf8/baala/sarga26/balaroman26.htm) and [27](https://valmikiramayan.net/utf8/baala/sarga27/balaroman27.htm). Dust and stones inform Tataka's attacks. Vishwamitra's instruction follows the encounter. The three phases, delayed echo zones, stamina, checkpoints and reward timing are game adaptations. L_DandakaForest is a legacy map identifier. This episode precedes the later exile.
