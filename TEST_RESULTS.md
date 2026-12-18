@@ -1,5 +1,9 @@
 # Test Results
 
+## 2026-12-18 | Editor build verified
+
+The UE 5.9 Win64 Development Editor build succeeded after installation of the .NET Framework 4.8 SDK and fixes to C++ naming and distance formatting. All five headless Unreal tests passed, including the forest checkpoint round trip. Asset import, navigation, gameplay and Windows packaging still need verification. Logs under D:/GameDevelopment/BuildLogs include UBT_ProjectDharmaEditor_Development_20261218_221320.log and Automation_20261218_221626/index.json. The report shows 5 passed, 0 failed, 0 skipped and 0 with warnings.
+
 ## 2026-12-17 | The Silent Grove
 
 MSVC /Zs accepted 18 grove and 11 encounter timing assertions. Source, forest, three spawn sites, fallen tree and 25,200 ideal trajectories passed offline checks. Five Unreal tests await a successful editor build.

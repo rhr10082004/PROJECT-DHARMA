@@ -14,7 +14,7 @@ void UPDStartupWidget::TriggerEnterGame()
 
 FReply UPDStartupWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
-    if (InKeyEvent.GetKey() == EKeys::Enter || InKeyEvent.GetKey() == EKeys::Virtual_Accept)
+    if (InKeyEvent.GetKey() == EKeys::Enter || InKeyEvent.GetKey() == EKeys::Virtual_Gamepad_Accept.GetVirtualKey())
     {
         TriggerEnterGame();
         return FReply::Handled();
@@ -87,8 +87,8 @@ TArray<FPDCampaignChapterSummary> UPDMainMenuWidget::GetChapterList() const
 bool UPDMainMenuWidget::HasContinueSave() const
 {
     const APDGameMode* GM = Cast<APDGameMode>(UGameplayStatics::GetGameMode(this));
-    const FString Slot = GM ? GM->AutoSaveSlotName : TEXT("RamayanaAutoSave");
-    return UGameplayStatics::DoesSaveGameExist(Slot, 0);
+    const FString SaveSlot = GM ? GM->AutoSaveSlotName : TEXT("RamayanaAutoSave");
+    return UGameplayStatics::DoesSaveGameExist(SaveSlot, 0);
 }
 
 void UPDPlayerHUDWidget::RefreshFromPlayer()

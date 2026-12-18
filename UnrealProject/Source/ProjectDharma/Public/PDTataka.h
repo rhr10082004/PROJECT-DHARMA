@@ -22,7 +22,7 @@ public:
     UPROPERTY(EditAnywhere, Category="Forest") TObjectPtr<ULevelSequence> Introduction;
     UPROPERTY(EditAnywhere, Category="Forest") TObjectPtr<ULevelSequence> Farewell;
     UPROPERTY(EditAnywhere, Category="Forest") float EntryRadius = 1400.f;
-    UFUNCTION(BlueprintImplementableEvent) void OnForestWarning(FName Action, FVector Focus, float Radius, float Duration);
+    UFUNCTION(BlueprintImplementableEvent) void OnForestWarning(FName Action, FVector WarningPosition, float Radius, float Duration);
     UFUNCTION(BlueprintImplementableEvent) void OnForestWarningCleared(bool bResolved);
     FString WarningText() const;
     bool WarningFocus(FVector& Point, int32 Index) const;

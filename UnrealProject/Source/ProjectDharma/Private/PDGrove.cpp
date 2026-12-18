@@ -137,7 +137,7 @@ void APDGameMode::TrackForestObjective(const APDCharacter* Hero)
     const TCHAR* Direction = FMath::Abs(Delta.X)>FMath::Abs(Delta.Y)
         ? (Delta.X>0 ? TEXT("east") : TEXT("west")) : (Delta.Y>0 ? TEXT("north") : TEXT("south"));
     const FString Hint = CanUse ? FString(TEXT("[E]")) :
-        FString::Printf(TEXT("%d m %s"),FMath::CeilToInt(Delta.Size2D()*.01),Direction);
+        FString::Printf(TEXT("%d m %s"),FMath::CeilToInt32(Delta.Size2D()*.01),Direction);
     ForestObjective = FString::Printf(TEXT("The Silent Grove    /    %s    %s"),Instruction,*Hint);
 }
 

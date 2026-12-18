@@ -29,7 +29,7 @@ public:
     UFUNCTION(BlueprintImplementableEvent, Category = "NPC") void OnNPCInteracted(AActor* Interactor, const FText& Line);
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Identity") FText NPCName;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Identity") EPDNPCRole Role = EPDNPCRole::Citizen;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Identity") EPDNPCRole NPCRole = EPDNPCRole::Citizen;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Routine") TArray<FVector> RoutineWaypoints;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Routine") float WaypointWaitSeconds = 3.5f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue") TArray<FText> ContextualLines;

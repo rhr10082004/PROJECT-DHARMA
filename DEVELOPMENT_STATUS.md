@@ -1,5 +1,9 @@
 # Development Status
 
+## 2026-12-18 | Editor build verified
+
+The UE 5.9 Win64 Development Editor build succeeded after installation of the .NET Framework 4.8 SDK and fixes to C++ naming and distance formatting. All five headless Unreal tests passed, including the forest checkpoint round trip. Asset import, navigation, gameplay and Windows packaging still need verification.
+
 ## 2026-12-17 | The Silent Grove
 
 The Silent Grove has source for investigation, a Stonefall counter, a return conversation and checkpoint recovery. The [native plan](docs/native-forest.md) tracks the remaining character art, editor assembly and runtime checks.

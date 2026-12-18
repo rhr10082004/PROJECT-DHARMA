@@ -8,7 +8,7 @@
 
 A third-person action RPG in development for Windows using Unreal Engine 5.9. The first production milestone is a 15-30 minute chapter following Rama and Lakshmana into Tataka's forest with Vishwamitra.
 
-**Native build blocked.** Windows Application Control rejected Unreal's rules assembly before the game module compiled. There is no verified playable chapter or standalone Windows release yet.
+**Editor build verified.** The UE 5.9 Win64 Development Editor build succeeded after installation of the .NET Framework 4.8 SDK and fixes to C++ naming and distance formatting. All five headless Unreal tests passed, including the forest checkpoint round trip. Asset import, navigation, gameplay and Windows packaging still need verification.
 
 [Play the browser adventure](https://project-dharma-five.vercel.app/) &middot; [Development status](DEVELOPMENT_STATUS.md) &middot; [Build log](BUILD_LOG.md) &middot; [Test results](TEST_RESULTS.md)
 
@@ -24,7 +24,7 @@ Rama must read Tataka's movements, evade falling stones and choose when to close
 | Forest | Six model packs and one surface verified locally. A reproducible 504 m landscape layout includes 1,064 placements and 85 river points. |
 | Archery | Original 82 cm arrow and gravity compensation. The numerical model passed 25,200 cases. Windows blocked execution of the standalone C++ test. |
 | Sound | Two 36-second forest loops, four attack cues and an impact sound generated and checked offline. The in-game mix is unverified. |
-| Unreal integration | Terrain and campaign assembly scripts written. Editor execution, character rigs, animation, cinematics, navigation and playtesting remain outstanding. |
+| Unreal integration | Terrain and campaign assembly scripts written. Forest import, character rigs, animation, cinematics, navigation and playtesting remain outstanding. |
 | Release | Vercel serves the web prototype. A native Windows package and Pixel Streaming are unavailable. |
 
 The [campaign notes](CAMPAIGN_STATUS.md) explain the working translation and gameplay adaptations. [Art references](DESIGN_REFERENCE_MANIFEST.md) describe the visual targets. [Asset credits](ASSET_CREDITS.md) list the sources and licences.
@@ -48,7 +48,7 @@ python -B UnrealProject/Scripts/render_forest_audio.py
 
 The downloader checks existing files before fetching missing data. The default source directory is `D:\GameDevelopment\AssetLibrary\Forest`. Set `PD_FOREST_SOURCE` to use a different directory. Large source files remain outside Git.
 
-After the device administrator resolves the rules assembly block through the approved Windows policy process, run the editor verification.
+Run the full editor verification with the .NET Framework 4.8 SDK installed in Visual Studio Build Tools.
 
 ```powershell
 .\UnrealProject\Scripts\Verify-ProjectDharma.ps1
